@@ -3,6 +3,54 @@
 # Prevent UID variable conflict — use .env.setup file
 source .env
 
+# ---- 출력 규칙 ----
+# 요청 본문, 응답 본문 전체, 비밀번호와 토큰(일부라도)은 출력하지 않는다. 이 스크립트의 출력은 컨테이너 로그에 남는다.
+
+# 표준 입력에서 비밀값으로 보이는 문자열을 가린다.
+# 이름이 password·_pass·secret·token 으로 끝나는 변수(대소문자 무관)의 값, "password=..." 같은 쌍, 32자 이상 이어지는 문자열(토큰 등)이 대상이다.
+mask_secrets() {
+    local text name
+    text=$(cat)
+    for name in $(compgen -v | grep -iE '(password|_pass|secret|token)$'); do
+        [ -n "${!name}" ] && text="${text//"${!name}"/<hidden>}"
+    done
+    printf '%s\n' "$text" | sed -E \
+        -e 's/(([Pp]assword|PASSWORD|[Ss]ecret|SECRET|[Tt]oken|TOKEN|[Aa]uthorization|[Bb]earer)["'"'"']?[[:space:]]*[:=]?[[:space:]]*["'"'"']?)[^[:space:],"'"'"'}]{6,}/\1<hidden>/g' \
+        -e 's/[A-Za-z0-9_+=.-]{32,}/<hidden>/g'
+}
+
+# print_response <제목> <응답 본문>: JSON 의 message·error·errorCode 만 가려서 보여 준다. 항상 0 을 돌려준다.
+print_response() {
+    local msg
+    msg=$(printf '%s' "$2" | jq -r 'if type == "object" then [.message, .error, .errorCode] | map(select(type == "string" and . != "")) | unique | join(" / ") else "" end' 2>/dev/null | tr '\r\n' '  ' | mask_secrets | cut -c1-300)
+    if [ -n "${msg// /}" ]; then
+        echo "$1: $msg"
+    else
+        echo "$1: (response body not shown, ${#2} characters)"
+    fi
+    return 0
+}
+
+# print_auth_response <제목> <응답 본문>: 비밀번호를 보내는 요청(로그인·초기 설정·서비스 등록)용. 서버가 쓰는 고정 문구일 때만 보여 준다. 항상 0 을 돌려준다.
+print_auth_response() {
+    local msg
+    msg=$(printf '%s' "$2" | jq -r 'if type == "object" then ([.message, .error] | map(select(type == "string" and . != "")) | first // "") else "" end' 2>/dev/null)
+    case "$msg" in
+        "platform admin is already initialized"|"Failed to check existing platform admin"|\
+        "Keycloak configuration is not initialized"|"Failed to login as admin"|"Failed to get admin token"|\
+        "Failed to setup initial admin"|"Invalid request body"|"Initial admin setup completed successfully"|\
+        "Invalid request format"|"Please enter user ID and password"|\
+        "Keycloak user information not found (possible account synchronization issue)")
+            echo "$1: $msg" ;;
+        "Authentication failed:"*)
+            echo "$1: Authentication failed" ;;
+        *)
+            echo "$1: (response body not shown, ${#2} characters)" ;;
+    esac
+    return 0
+}
+# ---- 출력 규칙 끝 ----
+
 # Automated setup function
 auto_setup() {
     echo "=== Starting automated setup process ==="
@@ -131,7 +179,6 @@ init_platform_admin() {
         --arg username "$MC_IAM_MANAGER_PLATFORMADMIN_ID" \
         '{email: $email, password: $password, username: $username}')
     
-    echo "Request JSON: $json_data"
     
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
         --header 'Content-Type: application/json' \
@@ -143,7 +190,7 @@ init_platform_admin() {
     response_body=$(echo $response | sed -e 's/HTTPSTATUS\:.*//g')
     
     echo "Platform admin init HTTP Status: $http_code"
-    echo "Platform admin init Response Body: $response_body"
+    print_auth_response "Platform admin init Response Body" "$response_body"
     
     # Validate response
     if [ $? -ne 0 ]; then
@@ -152,6 +199,13 @@ init_platform_admin() {
         return 1
     fi
     
+    # mc-iam-manager 0.7.3+ 는 설치가 끝난 뒤(platformAdmin 사용자가 있으면) initial-admin 을 403 으로 막는다 (IAM-BUG-014).
+    # 재실행(업그레이드 후 부트스트랩 등)에서는 이미 초기화된 것이므로 건너뛰고 다음 단계로 진행한다.
+    if [ "$http_code" = "403" ] && echo "$response_body" | grep -q "already initialized"; then
+        echo "ⓘ Platform admin is already initialized — skipping initial-admin"
+        return 0
+    fi
+
     # Check HTTP status code
     if [ "$http_code" != "200" ] && [ "$http_code" != "201" ]; then
         echo "ERROR: Platform admin initialization failed with HTTP status $http_code"
@@ -161,7 +215,7 @@ init_platform_admin() {
     # Validate JSON response
     if ! echo "$response_body" | jq . > /dev/null 2>&1; then
         echo "ERROR: Invalid JSON response from platform admin API"
-        echo "Raw response: $response_body"
+        print_auth_response "Raw response" "$response_body"
         return 1
     fi
     
@@ -169,7 +223,7 @@ init_platform_admin() {
     if echo "$response_body" | jq -e '.error' > /dev/null 2>&1; then
         echo "ERROR: Platform admin initialization failed with error in response"
         echo "Error details:"
-        echo "$response_body" | jq '.error'
+        print_auth_response "Error" "$response_body"
         return 1
     fi
     
@@ -196,7 +250,6 @@ login() {
         --arg password "$MC_IAM_MANAGER_PLATFORMADMIN_PASSWORD" \
         '{id: $id, password: $password}')
     
-    echo "Login request JSON: $login_json"
     
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" --location --header 'Content-Type: application/json' \
         --data "$login_json" \
@@ -207,7 +260,7 @@ login() {
     response_body=$(echo $response | sed -e 's/HTTPSTATUS\:.*//g')
     
     echo "Login HTTP Status: $http_code"
-    echo "Login Response Body: $response_body"
+    print_auth_response "Login Response Body" "$response_body"
     
     # Validate response
     if [ $? -ne 0 ]; then
@@ -231,15 +284,13 @@ login() {
     # Debug: verify response is valid JSON
     if ! echo "$response_body" | jq . > /dev/null 2>&1; then
         echo "ERROR: Invalid JSON response"
-        echo "Raw response: $response_body"
+        print_auth_response "Raw response" "$response_body"
         return 1
     fi
     
     # Debug: check if access_token field exists in response
     if ! echo "$response_body" | jq -e '.access_token' > /dev/null 2>&1; then
         echo "ERROR: access_token field not found in response"
-        echo "Available fields:"
-        echo "$response_body" | jq 'keys'
         return 1
     fi
     
@@ -248,11 +299,10 @@ login() {
     # Debug: verify token was extracted successfully
     if [ -z "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" ] || [ "$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" = "null" ]; then
         echo "ERROR: Failed to extract access token"
-        echo "Extracted token: '$MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN'"
         return 1
     fi
     
-    echo "✓ Access token extracted successfully: ${MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN:0:20}..."
+    echo "✓ Access token extracted successfully"
     echo "✓ Login successful"
     return 0
 }
@@ -276,7 +326,7 @@ init_predefined_roles() {
             return 1
         fi
         
-        echo "Response for role $role: $response"
+        print_response "Response for role $role" "$response"
         
         # Check success
         if echo "$response" | jq -e '.error' > /dev/null 2>&1; then
@@ -321,7 +371,7 @@ init_menu() {
         return 1
     fi
 
-    echo "Menu initialization response: $response"
+    print_response "Menu initialization response" "$response"
 
     # Check success
     if echo "$response" | jq -e '.error' > /dev/null 2>&1; then
@@ -363,7 +413,7 @@ init_menu_permissions() {
     http_code=$(printf '%s\n' "$http_and_body" | tail -n1)
     response=$(printf '%s\n' "$http_and_body" | sed '$d')
 
-    echo "Menu permission (YAML) initialization response (HTTP $http_code): $response"
+    print_response "Menu permission (YAML) initialization response (HTTP $http_code)" "$response"
 
     if [ "$http_code" != "200" ]; then
         echo "ERROR: Menu permission (YAML) initialization failed (HTTP $http_code)"
@@ -405,7 +455,7 @@ init_api_resources() {
         return 1
     fi
     
-    echo "API resources initialization response: $response"
+    print_response "API resources initialization response" "$response"
     
     # Check success
     if echo "$response" | jq -e '.error' > /dev/null 2>&1; then
@@ -464,7 +514,7 @@ register_framework_services() {
             && echo "  ✓ Updated: $name ($base_url)" \
             || echo "  ✓ Already registered: $name (psql unavailable, skipped)"
         else
-            echo "  ✗ Failed to register $name (HTTP $http_code): $response_body"
+            print_auth_response "  ✗ Failed to register $name (HTTP $http_code)" "$response_body"
             return 1
         fi
         return 0
@@ -585,7 +635,7 @@ update_public_service_urls() {
     if [ "$http_code" = "200" ]; then
         echo "  ✓ Updated mc-cost-optimizer-fe baseurl: ${cost_fe_public_url}"
     else
-        echo "  ✗ Failed to update mc-cost-optimizer-fe (HTTP $http_code): $response_body"
+        print_response "  ✗ Failed to update mc-cost-optimizer-fe (HTTP $http_code)" "$response_body"
         return 1
     fi
 
@@ -617,7 +667,7 @@ update_public_service_urls() {
     if [ "$http_code" = "200" ]; then
         echo "  ✓ Updated mc-workflow-manager-fe baseurl: ${wf_public_url}"
     else
-        echo "  ✗ Failed to update mc-workflow-manager-fe (HTTP $http_code): $response_body"
+        print_response "  ✗ Failed to update mc-workflow-manager-fe (HTTP $http_code)" "$response_body"
         return 1
     fi
 
@@ -648,7 +698,7 @@ update_public_service_urls() {
     if [ "$http_code" = "200" ]; then
         echo "  ✓ Updated mc-data-manager-fe baseurl: ${dm_public_url}"
     else
-        echo "  ✗ Failed to update mc-data-manager-fe (HTTP $http_code): $response_body"
+        print_response "  ✗ Failed to update mc-data-manager-fe (HTTP $http_code)" "$response_body"
         return 1
     fi
 
@@ -679,7 +729,7 @@ update_public_service_urls() {
     if [ "$http_code" = "200" ]; then
         echo "  ✓ Updated mc-application-manager-fe baseurl: ${am_public_url}"
     else
-        echo "  ✗ Failed to update mc-application-manager-fe (HTTP $http_code): $response_body"
+        print_response "  ✗ Failed to update mc-application-manager-fe (HTTP $http_code)" "$response_body"
         return 1
     fi
 
@@ -710,7 +760,7 @@ update_public_service_urls() {
     if [ "$http_code" = "200" ]; then
         echo "  ✓ Updated mc-observability-fe baseurl: ${obs_fe_public_url}"
     else
-        echo "  ✗ Failed to update mc-observability-fe (HTTP $http_code): $response_body"
+        print_response "  ✗ Failed to update mc-observability-fe (HTTP $http_code)" "$response_body"
         return 1
     fi
 
@@ -744,7 +794,7 @@ update_public_service_urls() {
     if [ "$http_code" = "200" ]; then
         echo "  ✓ Updated mc-web-console-front baseurl: ${console_front_public_url}"
     else
-        echo "  ✗ Failed to update mc-web-console-front (HTTP $http_code): $response_body"
+        print_response "  ✗ Failed to update mc-web-console-front (HTTP $http_code)" "$response_body"
         return 1
     fi
 
@@ -759,7 +809,7 @@ init_cloud_resources() {
         --header 'Content-Type: multipart/form-data' \
         --form "file=@./cloud-resource.yaml" \
         "$MC_IAM_MANAGER_HOST/api/resource/file/framework/all")
-    echo "Cloud resources initialization response: $response"
+    print_response "Cloud resources initialization response" "$response"
     echo "Cloud resources initialized"
 }
 
@@ -769,13 +819,16 @@ map_api_cloud_resources() {
         --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
         --header 'Content-Type: application/json' \
         "$MC_IAM_MANAGER_HOST/api/resource/mapping/api-cloud")
-    echo "API-Cloud resources mapping response: $response"
+    print_response "API-Cloud resources mapping response" "$response"
     echo "API-Cloud resources mapping completed"
 }
 
 
 init_aws_csp_config() {
     local ACCOUNT_ID="${MC_IAM_MANAGER_AWS_ACCOUNT_ID:-}"
+    # AWS 기본 CSP 계정(aws-default)의 기본 리전(account_info.region). 최초 설정 때 계정을 만들 때만 쓴다.
+    # 임시자격증명 요청에 region 이 없으면 mc-iam-manager 가 이 계정 값을 쓴다. 이후 변경은 API(PUT /api/csp-accounts/id/:id) 또는 Cloud SP 화면.
+    local ACCOUNT_REGION="${MC_IAM_MANAGER_AWS_DEFAULT_REGION:-ap-northeast-2}"
     local DOMAIN="${MC_IAM_MANAGER_PUBLIC_DOMAIN:-}"
     local REALM="${MC_IAM_MANAGER_KEYCLOAK_REALM:-mciam}"
     local PREFIX="${MC_IAM_MANAGER_CSP_ROLE_PREFIX:-mciam}"
@@ -798,11 +851,11 @@ init_aws_csp_config() {
 
     local OIDC_PROVIDER_ARN="arn:aws:iam::${ACCOUNT_ID}:oidc-provider/${DOMAIN}/auth/realms/${REALM}"
     local ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/${PREFIX}-platformadmin"
-    local CSP_ROLE_NAME="${PREFIX}-platformadmin"
 
     echo "  Account ID    : $ACCOUNT_ID"
+    echo "  Region        : $ACCOUNT_REGION (CSP account default region)"
     echo "  OIDC Provider : $OIDC_PROVIDER_ARN"
-    echo "  IAM Role      : $ROLE_ARN"
+    echo "  Mgmt Role     : $ROLE_ARN (IdP Config role_arn, not mapped to users)"
 
     # --- Step 1: mcmp_csp_accounts 생성 --- POST /api/csp-accounts
     # list-first 패턴: 기존 항목이 있으면 ID를 가져오고, 없으면 생성
@@ -821,14 +874,14 @@ init_aws_csp_config() {
             -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
             -H "Content-Type: application/json" \
             "$MC_IAM_MANAGER_HOST/api/csp-accounts" \
-            -d "{\"name\":\"aws-default\",\"csp_type\":\"aws\",\"account_info\":{\"account_id\":\"${ACCOUNT_ID}\",\"region\":\"ap-northeast-2\"}}")
+            -d "{\"name\":\"aws-default\",\"csp_type\":\"aws\",\"account_info\":{\"account_id\":\"${ACCOUNT_ID}\",\"region\":\"${ACCOUNT_REGION}\"}}")
         http_code=$(echo "$account_resp" | tail -1)
         account_body=$(echo "$account_resp" | sed '$d')
         if [ "$http_code" = "201" ] || [ "$http_code" = "200" ]; then
             echo "  ✓ CspAccount created"
             ACCOUNT_DB_ID=$(echo "$account_body" | jq -r '.id // empty' 2>/dev/null)
         else
-            echo "  ✗ CspAccount failed (HTTP $http_code): $account_body"
+            print_response "  ✗ CspAccount failed (HTTP $http_code)" "$account_body"
             return 1
         fi
     else
@@ -837,6 +890,11 @@ init_aws_csp_config() {
         existing_account_id=$(echo "$ACCOUNT_JSON" | jq -r '.account_info.account_id // empty' 2>/dev/null)
         if [ "$existing_account_id" != "$ACCOUNT_ID" ]; then
             echo "  ⚠️  CspAccount account_id ('$existing_account_id') differs from .env ('$ACCOUNT_ID') — not changed (update via API)"
+        fi
+        local existing_region
+        existing_region=$(echo "$ACCOUNT_JSON" | jq -r '.account_info.region // empty' 2>/dev/null)
+        if [ "$existing_region" != "$ACCOUNT_REGION" ]; then
+            echo "  ⚠️  CspAccount region ('${existing_region:-none}') differs from .env ('$ACCOUNT_REGION') — not changed (update via PUT /api/csp-accounts/id/${ACCOUNT_DB_ID})"
         fi
     fi
     [ -z "$ACCOUNT_DB_ID" ] && { echo "  ✗ CspAccount ID not found"; return 1; }
@@ -866,7 +924,7 @@ init_aws_csp_config() {
             echo "  ✓ CspIdpConfig (OIDC) created"
             IDP_CONFIG_ID=$(echo "$idp_resp" | sed '$d' | jq -r '.id // empty' 2>/dev/null)
         else
-            echo "  ✗ CspIdpConfig failed (HTTP $http_code): $(echo "$idp_resp" | sed '$d')"
+            print_response "  ✗ CspIdpConfig failed (HTTP $http_code)" "$(echo "$idp_resp" | sed '$d')"
             return 1
         fi
     else
@@ -881,57 +939,48 @@ init_aws_csp_config() {
     fi
     [ -z "$IDP_CONFIG_ID" ] && { echo "  ✗ CspIdpConfig ID not found"; return 1; }
 
-    # --- Step 3: mcmp_role_csp_roles 등록 — POST /api/roles/csp ---
-    # 소속 IdP Config 를 넘기면 IAM 이 계정과 idp_identifier(Config 의 Provider ARN)를 채운다
-    local csp_role_resp
-    csp_role_resp=$(curl -s -w "\n%{http_code}" -X POST \
-        -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
-        -H "Content-Type: application/json" \
-        "$MC_IAM_MANAGER_HOST/api/roles/csp" \
-        -d "{\"cspRoleName\":\"${CSP_ROLE_NAME}\",\"cspType\":\"aws\",\"authMethod\":\"OIDC\",\"cspIdpConfigId\":${IDP_CONFIG_ID}}")
-    http_code=$(echo "$csp_role_resp" | tail -1)
-    local csp_role_body
-    csp_role_body=$(echo "$csp_role_resp" | sed '$d')
-    if [ "$http_code" = "201" ] || [ "$http_code" = "200" ]; then
-        echo "  ✓ CspRole registered"
-    else
-        echo "  ✗ CspRole registration failed (HTTP $http_code): $csp_role_body"
-        return 1
-    fi
+    # 관리용 Role(${PREFIX}-platformadmin, Config 의 role_arn)은 IAM 이 AWS 에 쓸 때 assume 하는 Role 이다.
+    # 사용자 매핑 대상이 아니므로 CspRole 로 등록하거나 Master Role 에 매핑하지 않는다 (예전 Step 3·4, ADMINCLI-BUG-011).
+    # IAM 은 관리용 Role 의 등록·매핑을 409 로 막는다.
 
-    local CSP_ROLE_ID
-    CSP_ROLE_ID=$(echo "$csp_role_body" | jq -r '.id // empty' 2>/dev/null)
-    [ -z "$CSP_ROLE_ID" ] && { echo "  ✗ CspRole ID not found in response"; return 1; }
-
-    # --- Step 4: mcmp_role_csp_role_mappings — POST /api/roles/csp-roles ---
-    for role_name in admin operator viewer billadmin billviewer; do
-        # 역할 ID 조회
-        local role_resp role_id
-        role_resp=$(curl -s -X POST \
+    # --- Step 3: Master Role X → 대상 CSP Role mciam-X 매핑 — PUT /api/roles/id/{id} (cspRoles) ---
+    # IAM 이 대상 CSP 에 mciam-X 가 있으면 등록 후 매핑, 없으면 Config 기반 신뢰 정책으로 생성 후 매핑한다(권한 정책은 붙이지 않음).
+    # 이름은 X 만 보내고 mciam- 접두사는 IAM 이 붙인다(PREFIX 가 mciam 이 아니어도 이중 접두사 없음).
+    # 기존 Sub 에 csp 를 더하고 description 은 유지한다. 다시 실행하면 unchanged. 항목 실패는 경고만 하고 계속한다.
+    local roles_csv="${MC_IAM_MANAGER_PREDEFINED_ROLE:-admin,operator,viewer,billadmin,billviewer}"
+    local role_name role_json role_id put_body put_resp put_code put_out
+    IFS=',' read -ra CSP_MAPPED_ROLES <<< "$roles_csv"
+    for role_name in "${CSP_MAPPED_ROLES[@]}"; do
+        role_name="$(echo "$role_name" | xargs)"
+        [ -z "$role_name" ] && continue
+        role_json=$(curl -s -X POST \
             -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
             -H "Content-Type: application/json" \
             "$MC_IAM_MANAGER_HOST/api/roles/list" \
-            -d "{\"roleName\":\"${role_name}\"}")
-        role_id=$(echo "$role_resp" | jq -r '.[0].id // empty' 2>/dev/null)
+            -d "{\"roleName\":\"${role_name}\"}" | jq -c --arg n "$role_name" 'if type == "array" then ([.[] | select(.name == $n)][0] // empty) else empty end' 2>/dev/null)
+        role_id=$(echo "$role_json" | jq -r '.id // empty' 2>/dev/null)
         if [ -z "$role_id" ]; then
             echo "  ⓘ Role '${role_name}' not found, skipping"
             continue
         fi
-        local mapping_resp mapping_body mapping_code
-        mapping_resp=$(curl -s -w "\n%{http_code}" -X POST \
+        put_body=$(echo "$role_json" | jq -c --arg n "$role_name" --argjson cfg "$IDP_CONFIG_ID" \
+            '{name: .name, description: (.description // ""), parentId: .parent_id,
+              roleTypes: (([.role_subs[]?.role_type] + ["csp"]) | unique),
+              cspRoles: [{cspRoleName: $n, cspType: "aws", authMethod: "OIDC", cspIdpConfigId: $cfg}]}')
+        put_resp=$(curl -s -w "\n%{http_code}" -X PUT \
             -H "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
             -H "Content-Type: application/json" \
-            "$MC_IAM_MANAGER_HOST/api/roles/csp-roles" \
-            -d "{\"roleId\":\"${role_id}\",\"cspRoleId\":\"${CSP_ROLE_ID}\",\"authMethod\":\"OIDC\",\"cspType\":\"aws\"}")
-        mapping_code=$(echo "$mapping_resp" | tail -1)
-        mapping_body=$(echo "$mapping_resp" | sed '$d')
-        if [ "$mapping_code" = "201" ] || [ "$mapping_code" = "200" ]; then
-            echo "  ✓ Mapped: ${role_name} → ${CSP_ROLE_NAME}"
-        elif echo "$mapping_body" | grep -q "already exists"; then
-            echo "  ⓘ Mapping exists: ${role_name}"
-        else
-            echo "  ✗ Mapping failed: ${role_name} (HTTP $mapping_code)"
+            "$MC_IAM_MANAGER_HOST/api/roles/id/${role_id}" \
+            -d "$put_body")
+        put_code=$(echo "$put_resp" | tail -1)
+        put_out=$(echo "$put_resp" | sed '$d')
+        if [ "$put_code" != "200" ]; then
+            print_response "  ⚠️  ${role_name}: CSP role mapping request failed (HTTP $put_code)" "$put_out"
+            continue
         fi
+        echo "$put_out" | jq -r --arg n "$role_name" '.cspRoleResults[]? |
+            if .result == "failed" then "  ⚠️  \($n) → \(.cspRoleName): not mapped (\(.errorCode // "error")): \(.error // "")"
+            else "  ✓ \($n) → \(.cspRoleName): \(.result)" end' 2>/dev/null | mask_secrets
     done
     return 0
 }
@@ -943,7 +992,7 @@ map_workspace_csp_roles() {
         --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
         --header 'Content-Type: application/json' \
         "$MC_IAM_MANAGER_HOST/api/workspace-roles/csp-mapping")
-    echo "Workspace-CSP role mapping response: $response"
+    print_response "Workspace-CSP role mapping response" "$response"
     echo "Workspace-CSP role mapping completed"
 }
 
@@ -951,7 +1000,6 @@ map_workspace_csp_roles() {
 sync_projects() {
     echo "=== Starting Project Sync Process ==="
     echo "Target URL: $MC_IAM_MANAGER_HOST/api/setup/sync-projects"
-    echo "Access Token: ${MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN:0:20}..."
     
     # Check mc-infra-manager availability
     echo "Checking mc-infra-manager availability..."
@@ -960,7 +1008,7 @@ sync_projects() {
     infra_body=$(echo $infra_response | sed -e 's/HTTPSTATUS\:.*//g')
     
     echo "mc-infra-manager health check - HTTP Status: $infra_http_code"
-    echo "mc-infra-manager health check - Response: $infra_body"
+    print_response "mc-infra-manager health check - Response" "$infra_body"
     
     if [ "$infra_http_code" != "200" ]; then
         echo "ERROR: mc-infra-manager is not healthy (HTTP $infra_http_code)"
@@ -979,7 +1027,7 @@ sync_projects() {
     response_body=$(echo $response | sed -e 's/HTTPSTATUS\:.*//g')
     
     echo "Project sync HTTP Status: $http_code"
-    echo "Project sync Response Body: $response_body"
+    print_response "Project sync Response Body" "$response_body"
     
     # Validate response
     if [ $? -ne 0 ]; then
@@ -997,7 +1045,7 @@ sync_projects() {
     # Validate JSON response
     if ! echo "$response_body" | jq . > /dev/null 2>&1; then
         echo "ERROR: Invalid JSON response from project sync API"
-        echo "Raw response: $response_body"
+        print_response "Raw response" "$response_body"
         return 1
     fi
     
@@ -1005,14 +1053,14 @@ sync_projects() {
     if echo "$response_body" | jq -e '.error' > /dev/null 2>&1; then
         echo "ERROR: Project sync failed with error in response"
         echo "Error details:"
-        echo "$response_body" | jq '.error'
+        print_response "Error" "$response_body"
         return 1
     fi
     
     # Print detailed info on success
     echo "✓ Project sync completed successfully"
     echo "Response details:"
-    echo "$response_body" | jq .
+    print_response "Response" "$response_body"
     return 0
 }
 
@@ -1185,7 +1233,7 @@ map_workspace_projects() {
         return 1
     fi
     
-    echo "Workspace list response: $workspace_response"
+    print_response "Workspace list response" "$workspace_response"
     
     # Extract first workspace ID
     workspace_id=$(echo "$workspace_response" | jq -r '.[0].id // empty')
@@ -1211,7 +1259,7 @@ map_workspace_projects() {
         return 1
     fi
     
-    echo "Project list response: $project_response"
+    print_response "Project list response" "$project_response"
     
     # Extract all project IDs (convert to strings)
     project_ids=$(echo "$project_response" | jq -r '[.[].id | tostring]')
@@ -1227,7 +1275,6 @@ map_workspace_projects() {
     json_data=$(jq -n --arg workspace_id "$workspace_id" --argjson project_ids "$project_ids" \
         '{workspaceId: $workspace_id, projectIds: $project_ids}')
     
-    echo "Workspace-Project mapping request JSON: $json_data"
     response=$(curl -s -w "HTTPSTATUS:%{http_code}" -X POST \
         --header "Authorization: Bearer $MC_IAM_MANAGER_PLATFORMADMIN_ACCESSTOKEN" \
         --header 'Content-Type: application/json' \
@@ -1239,7 +1286,7 @@ map_workspace_projects() {
     response_body=$(echo $response | sed -e 's/HTTPSTATUS\:.*//g')
     
     echo "Workspace-Project mapping HTTP Status: $http_code"
-    echo "Workspace-Project mapping Response Body: $response_body"
+    print_response "Workspace-Project mapping Response Body" "$response_body"
     
     # Validate response
     if [ $? -ne 0 ]; then
@@ -1257,7 +1304,7 @@ map_workspace_projects() {
     # Validate JSON response
     if ! echo "$response_body" | jq . > /dev/null 2>&1; then
         echo "ERROR: Invalid JSON response from workspace-project mapping API"
-        echo "Raw response: $response_body"
+        print_response "Raw response" "$response_body"
         return 1
     fi
     
@@ -1265,7 +1312,7 @@ map_workspace_projects() {
     if echo "$response_body" | jq -e '.error' > /dev/null 2>&1; then
         echo "ERROR: Workspace-project mapping failed with error in response"
         echo "Error details:"
-        echo "$response_body" | jq '.error'
+        print_response "Error" "$response_body"
         return 1
     fi
     

@@ -743,6 +743,10 @@ serviceActions:
       method: delete
       resourcePath: /api/roles/csp/id/{roleId}
       description: "CSP Role 삭제"
+    UpdateCspRole:
+      method: put
+      resourcePath: /api/roles/csp/id/{roleId}
+      description: "CSP Role 수정"
     listCspPolicies:
       method: post
       resourcePath: /api/csp-policies/list
@@ -763,6 +767,10 @@ serviceActions:
       method: delete
       resourcePath: /api/csp-policies/id/{policyId}
       description: "CSP Policy 삭제"
+    getPolicyDocument:
+      method: get
+      resourcePath: /api/csp-policies/id/{policyId}/document
+      description: "CSP Policy 문서 조회 (DB 문서, 없으면 AWS 문서)"
     GetPoliciesByRoleId:
       method: get
       resourcePath: /api/csp-policies/role/{roleId}
@@ -839,6 +847,18 @@ serviceActions:
       method: get
       resourcePath: /api/prj/project/id/{projectId}
       description: project 단건 조회
+    updateProject:
+      method: put
+      resourcePath: /api/projects/id/{projectId}
+      description: project 수정
+    deleteProject:
+      method: delete
+      resourcePath: /api/projects/id/{projectId}
+      description: project 삭제
+    getProjectWorkspaces:
+      method: get
+      resourcePath: /api/projects/id/{projectId}/workspaces
+      description: project 기준 배정된 workspace 목록 조회
     Updateprojectbyid:
       method: put
       resourcePath: /api/prj/project/id/{projectId}
@@ -932,6 +952,10 @@ serviceActions:
       method: get
       resourcePath: /api/auth/temp-credential-csps
       description: 임시 자격 증명을 지원하는 CSP 목록 조회
+    GetTemporaryCredentials:
+      method: post
+      resourcePath: /api/workspaces/temporary-credentials
+      description: "로그인 사용자의 워크스페이스 역할에 매핑된 CSP Role로 CSP 임시 자격 증명 발급. body: {workspaceId, cspType, region, authMethod?}"
     Appendresourcepermissionpolicesbyoperationid:
       method: put
       resourcePath: /api/permission/framewrok/{framework}/operationid/{operationid}/append
@@ -980,6 +1004,10 @@ serviceActions:
       method: get
       resourcePath: /api/workspaces/id/{workspaceId}/projects/list
       description: workspace - projects mapping workspace 기준 목록 조회
+    listUserProjectsByWorkspace:
+      method: get
+      resourcePath: /api/users/workspaces/id/{workspaceId}/projects/list
+      description: workspace - projects mapping, 로그인 사용자 본인 소속 workspace만 조회
     listUserWorkspaces:
       method: post
       resourcePath: /api/users/workspaces/list
@@ -1084,6 +1112,10 @@ serviceActions:
       method: post
       resourcePath: /api/roles/assign/workspace-role
       description: Workspace Role 할당
+    getUserWorkspaceAndWorkspaceRolesByUserID:
+      method: get
+      resourcePath: /api/users/id/{userId}/workspaces/roles/list
+      description: 특정 사용자의 워크스페이스-역할 매핑 목록 (workspace_id, workspace_name, role_id, role_name)
     removeWorkspaceRole:
       method: delete
       resourcePath: /api/roles/unassign/workspace-role
@@ -1100,6 +1132,10 @@ serviceActions:
       method: put
       resourcePath: /api/users/me/password
       description: 사용자 본인 비밀번호 변경
+    GetMyWorkspaceRoles:
+      method: get
+      resourcePath: /api/users/me/workspace-roles
+      description: 로그인 사용자 본인의 워크스페이스별 역할 목록
     Createorganization:
       method: post
       resourcePath: /api/organizations
@@ -1148,6 +1184,30 @@ serviceActions:
       method: get
       resourcePath: /api/groups/id/{groupId}/platform-roles
       description: 그룹의 Platform Role 목록 조회
+    getUserEffectivePlatformRoles:
+      method: get
+      resourcePath: /api/users/id/{userId}/effective-platform-roles
+      description: 사용자 유효 Platform Role 목록 (직접 + 그룹 상속, source=direct|group:<name>)
+    getCompany:
+      method: get
+      resourcePath: /api/company
+      description: 플랫폼 회사 정보 조회 (싱글톤)
+    createCompany:
+      method: post
+      resourcePath: /api/company
+      description: 플랫폼 회사 정보 생성 (싱글톤, platformAdmin)
+    updateCompany:
+      method: put
+      resourcePath: /api/company
+      description: 플랫폼 회사 이름/설명 수정 (platformAdmin)
+    deactivateCompany:
+      method: delete
+      resourcePath: /api/company
+      description: 플랫폼 회사 비활성화 (platformAdmin, 멱등)
+    activateCompany:
+      method: post
+      resourcePath: /api/company/activate
+      description: 플랫폼 회사 활성화 (platformAdmin, 멱등)
     listCspAccounts:
       method: post
       resourcePath: /api/csp-accounts/list
@@ -2018,6 +2078,10 @@ serviceActions:
       method: get
       resourcePath: /ns/{nsId}/infra/{infraId}/nlb
       description: List all NLBs or NLBs' ID
+    GetAllNLBInNs:
+      method: get
+      resourcePath: /ns/{nsId}/resources/nlb
+      description: List all NLBs in a namespace (each item carries infraId)
     GetAllNs:
       method: get
       resourcePath: /ns
@@ -2199,6 +2263,10 @@ serviceActions:
       method: get
       resourcePath: /k8sClusterInfo
       description: Get kubernetes cluster information
+    GetK8sClusterKubeconfig:
+      method: get
+      resourcePath: /ns/{nsId}/k8sCluster/{k8sClusterId}/kubeconfig
+      description: Get a kubeconfig for the specified K8sCluster using CSP-native auth plugins (e.g., aws-iam-authenticator for EKS, gke-gcloud-auth-plugin for GKE).
     GetK8sClusterToken:
       method: get
       resourcePath: /ns/{nsId}/k8sCluster/{k8sClusterId}/token
@@ -2286,6 +2354,10 @@ serviceActions:
       method: get
       resourcePath: /ns/{nsId}/infra/{infraId}/nlb/{nlbId}/healthz
       description: Get NLB Health
+    GetNLBSupport:
+      method: get
+      resourcePath: /nlb/support
+      description: Get per-CSP support for custom NLB health checker fields
     GetNs:
       method: get
       resourcePath: /ns/{nsId}
@@ -2823,6 +2895,10 @@ serviceActions:
       method: post
       resourcePath: /lookupSpecs
       description: Lookup spec list (for debugging purposes)
+    AddNLBNodes:
+      method: post
+      resourcePath: /ns/{nsId}/infra/{infraId}/nlb/{nlbId}/node
+      description: Add nodes to NLB
     MergeCSPResourceLabel:
       method: put
       resourcePath: /mergeCSPLabel/{labelType}/{uid}
@@ -3727,10 +3803,75 @@ serviceActions:
       method: post
       resourcePath: /ns/{nsId}/infra/{infraId}/nlb
       description: Create NLB
+    PostNodeDataDisk:
+      method: post
+      resourcePath: /ns/{nsId}/infra/{infraId}/node/{nodeId}/dataDisk
+      description: Provisioning (Create and attach) dataDisk
     PostNs:
       method: post
       resourcePath: /ns
       description: Create namespace
+    PostRegisterCSPNativeNode:
+      method: post
+      resourcePath: /ns/{nsId}/registerCspNode
+      description: 'Import and register pre-existing virtual machines from cloud service providers into CB-Tumblebug management.
+
+        This endpoint allows you to bring existing CSP resources under CB-Tumblebug control without recreating them:
+
+
+        **Registration Process:**
+
+        1. **Discovery**: Validates that the specified VM exists in the target CSP
+
+        2. **Metadata Import**: Retrieves VM configuration, network settings, and current status
+
+        3. **Resource Mapping**: Creates CB-Tumblebug resource objects that reference the existing CSP resources
+
+        4. **Status Synchronization**: Aligns CB-Tumblebug status with actual CSP VM state
+
+        5. **Management Integration**: Enables CB-Tumblebug operations on the registered VMs
+
+
+        **Supported VM States:**
+
+        - Running VMs (most common use case)
+
+        - Stopped VMs (will be registered with current state)
+
+        - VMs with attached storage and network interfaces
+
+
+        **Resource Compatibility:**
+
+        - VM must exist in a supported CSP (AWS, Azure, GCP, etc.)
+
+        - Network resources (VPC, subnets, security groups) will be discovered and mapped
+
+        - Storage volumes and attached disks will be registered automatically
+
+        - SSH keys and security configurations will be imported
+
+
+        **Post-Registration Capabilities:**
+
+        - Standard CB-Tumblebug VM lifecycle operations (start, stop, terminate)
+
+        - Monitoring agent installation (if CB-Dragonfly is configured)
+
+        - Command execution and automation
+
+        - Integration with other CB-Tumblebug MCIs
+
+
+        **Important Notes:**
+
+        - Registration does not modify the existing VM configuration
+
+        - Original CSP billing and resource management still applies
+
+        - CB-Tumblebug provides additional management layer and automation
+
+        - Ensure proper CSP credentials and permissions are configured'
     PostRegisterCSPNativeVM:
       method: post
       resourcePath: /ns/{nsId}/registerCspNode
@@ -4191,6 +4332,10 @@ serviceActions:
       method: put
       resourcePath: /ns/{nsId}/monitoring/status/infra/{infraId}/node/{nodeId}
       description: Set monitoring agent (CB-Dragonfly agent) installation status installed (for Windows VM only)
+    PutNodeDataDisk:
+      method: put
+      resourcePath: /ns/{nsId}/infra/{infraId}/node/{nodeId}/dataDisk
+      description: Attach/Detach available dataDisk
     PutNs:
       method: put
       resourcePath: /ns/{nsId}
@@ -4363,6 +4508,10 @@ serviceActions:
       method: post
       resourcePath: /credential
       description: This API registers credential information using hybrid encryption. The process involves compressing and encrypting sensitive data with AES-256, encrypting the AES key with a 4096-bit RSA public key (retrieved via `GET /credential/publicKey`), and using OAEP padding with SHA-256. All values, including the AES key, must be base64 encoded before sending, and the public key token ID must be included in the request.
+    RegisterCspDefinition:
+      method: post
+      resourcePath: /cloudInfo/{providerName}
+      description: Register a CSP definition (driver, cloud platform, regions with zones) at runtime. CB-Tumblebug registers the driver and regions with CB-Spider on behalf of the caller. Credentials must be registered separately via RegisterCredential before the CSP becomes usable.
     RegisterCspNativeResources:
       method: post
       resourcePath: /registerCspResources
@@ -4427,6 +4576,10 @@ serviceActions:
       method: delete
       resourcePath: /label/{labelType}/{uid}/{key}
       description: Remove a label from a resource identified by its uid
+    RemoveNLBNodes:
+      method: delete
+      resourcePath: /ns/{nsId}/infra/{infraId}/nlb/{nlbId}/node
+      description: Delete nodes from NLB
     RemoveNLBVMs:
       method: delete
       resourcePath: /ns/{nsId}/infra/{infraId}/nlb/{nlbId}/node
@@ -4651,6 +4804,10 @@ serviceActions:
       method: get
       resourcePath: /auth/test
       description: Test JWT authentication
+    UnregisterCspDefinition:
+      method: delete
+      resourcePath: /cloudInfo/{providerName}
+      description: Remove a runtime-registered CSP definition. Only definitions registered at runtime can be removed; built-in providers loaded from CB-Tumblebug's asset config are rejected.
     UnsetSystemInitialized:
       method: delete
       resourcePath: /readyz/init
