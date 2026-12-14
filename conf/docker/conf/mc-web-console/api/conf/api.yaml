@@ -4793,6 +4793,10 @@ serviceActions:
       description: webValidate    
 
   mc-observability:
+    GetObsReadyz:
+      method: get
+      resourcePath: /api/o11y/readyz
+      description: "mc-observability 헬스체크."
     LogLabelsQuery:
       method: get
       resourcePath: /api/o11y/log/labels
@@ -5063,6 +5067,10 @@ serviceActions:
       description: "deleteLLMApiKeys"  
 
   mc-application-manager:
+    GetAppMgrReadyz:
+      method: get
+      resourcePath: /readyz
+      description: "mc-application-manager 헬스체크."
     GetCatalogDetailUsingGET:
       method: get
       resourcePath: /catalog/software/{catalogIdx}
@@ -5329,6 +5337,10 @@ serviceActions:
       description: ""
 
   mc-workflow-manager:
+    GetWorkflowReadyz:
+      method: get
+      resourcePath: /readyz
+      description: "mc-workflow-manager 헬스체크."
     IsWorkflowNameDuplicatedUsingGET:
       method: get
       resourcePath: /workflow/name/duplicate
@@ -5561,6 +5573,10 @@ serviceActions:
       description: "mc-cost-optimizer 헬스체크."
 
   mc-data-manager:
+    GetDataMgrReadyz:
+      method: get
+      resourcePath: /readyz
+      description: "mc-data-manager 헬스체크."
     GenerateWindows:
       method: post
       resourcePath: /generate/windows
