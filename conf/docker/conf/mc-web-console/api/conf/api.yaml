@@ -773,6 +773,10 @@ serviceActions:
       method: delete
       resourcePath: /api/csp-policies/id/{policyId}
       description: "CSP Policy 삭제"
+    getPolicyDocument:
+      method: get
+      resourcePath: /api/csp-policies/id/{policyId}/document
+      description: "CSP Policy 문서 조회 (DB 문서, 없으면 AWS 문서)"
     GetPoliciesByRoleId:
       method: get
       resourcePath: /api/csp-policies/role/{roleId}
@@ -1106,6 +1110,10 @@ serviceActions:
       method: post
       resourcePath: /api/roles/assign/workspace-role
       description: Workspace Role 할당
+    getUserWorkspaceAndWorkspaceRolesByUserID:
+      method: get
+      resourcePath: /api/users/id/{userId}/workspaces/roles/list
+      description: 특정 사용자의 워크스페이스-역할 매핑 목록 (workspace_id, workspace_name, role_id, role_name)
     removeWorkspaceRole:
       method: delete
       resourcePath: /api/roles/unassign/workspace-role
@@ -4425,6 +4433,10 @@ serviceActions:
       method: post
       resourcePath: /credential
       description: This API registers credential information using hybrid encryption. The process involves compressing and encrypting sensitive data with AES-256, encrypting the AES key with a 4096-bit RSA public key (retrieved via `GET /credential/publicKey`), and using OAEP padding with SHA-256. All values, including the AES key, must be base64 encoded before sending, and the public key token ID must be included in the request.
+    RegisterCspDefinition:
+      method: post
+      resourcePath: /cloudInfo/{providerName}
+      description: Register a CSP definition (driver, cloud platform, regions with zones) at runtime. CB-Tumblebug registers the driver and regions with CB-Spider on behalf of the caller. Credentials must be registered separately via RegisterCredential before the CSP becomes usable.
     RegisterCspNativeResources:
       method: post
       resourcePath: /registerCspResources
@@ -4713,6 +4725,10 @@ serviceActions:
       method: get
       resourcePath: /auth/test
       description: Test JWT authentication
+    UnregisterCspDefinition:
+      method: delete
+      resourcePath: /cloudInfo/{providerName}
+      description: Remove a runtime-registered CSP definition. Only definitions registered at runtime can be removed; built-in providers loaded from CB-Tumblebug's asset config are rejected.
     UnsetSystemInitialized:
       method: delete
       resourcePath: /readyz/init
@@ -4777,6 +4793,10 @@ serviceActions:
       description: webValidate    
 
   mc-observability:
+    GetObsReadyz:
+      method: get
+      resourcePath: /api/o11y/readyz
+      description: "mc-observability 헬스체크."
     LogLabelsQuery:
       method: get
       resourcePath: /api/o11y/log/labels
@@ -5047,6 +5067,10 @@ serviceActions:
       description: "deleteLLMApiKeys"  
 
   mc-application-manager:
+    GetAppMgrReadyz:
+      method: get
+      resourcePath: /readyz
+      description: "mc-application-manager 헬스체크."
     GetCatalogDetailUsingGET:
       method: get
       resourcePath: /catalog/software/{catalogIdx}
@@ -5313,6 +5337,10 @@ serviceActions:
       description: ""
 
   mc-workflow-manager:
+    GetWorkflowReadyz:
+      method: get
+      resourcePath: /readyz
+      description: "mc-workflow-manager 헬스체크."
     IsWorkflowNameDuplicatedUsingGET:
       method: get
       resourcePath: /workflow/name/duplicate
@@ -5545,6 +5573,10 @@ serviceActions:
       description: "mc-cost-optimizer 헬스체크."
 
   mc-data-manager:
+    GetDataMgrReadyz:
+      method: get
+      resourcePath: /readyz
+      description: "mc-data-manager 헬스체크."
     GenerateWindows:
       method: post
       resourcePath: /generate/windows
