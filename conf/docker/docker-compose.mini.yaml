@@ -221,7 +221,7 @@ services:
 
   mc-iam-manager:
     container_name: mc-iam-manager
-    image: cloudbaristaorg/mc-iam-manager:0.7.5
+    image: cloudbaristaorg/mc-iam-manager:1.0.0
     restart: unless-stopped
     networks:
       - mc-iam-manager-network
