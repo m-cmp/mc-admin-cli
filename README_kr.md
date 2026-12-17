@@ -254,6 +254,23 @@ docker exec mc-cost-optimizer-fe sh -c "
 
 > **근본 해결**: mc-cost-optimizer-fe 소스 코드에서 IP/도메인 분기 모두 `https://{host}:9090`을 사용하도록 수정 후 재빌드가 필요합니다. 개발팀 전달 사항은 `todo_mc-cost-optimizer.md` 참조.
 
+### Cost Optimizer DB 스키마 — init DDL 동기화와 기존 설치 업그레이드
+
+`conf/docker/conf/mc-cost-optimizer/init/01_init_cost_db_ddl.sql` 은 [m-cmp/mc-cost-optimizer](https://github.com/m-cmp/mc-cost-optimizer) 의 `mysql/init_cost_db_ddl.sql` 사본입니다. 파일 첫 줄에 원본 태그가 적혀 있습니다.
+
+- **`docker-compose.yaml` 의 `mc-costopti-*` 이미지 태그를 올릴 때**는 init DDL 도 같은 태그의 원본으로 교체해야 합니다. 사본이 낡으면 cost API 가 `Table 'cost.…' doesn't exist` 오류로 실패합니다.
+- **기존 설치**에는 새 init DDL 이 반영되지 않습니다. MariaDB 는 `/docker-entrypoint-initdb.d` 를 데이터 디렉터리가 비어 있을 때만 실행합니다. 대신 `conf/docker/conf/mc-cost-optimizer/upgrade/` 의 대상 버전 업그레이드 스크립트를 적용하세요. 스크립트는 여러 번 실행해도 안전하고 기존 데이터를 유지합니다. 비밀번호는 컨테이너가 `.env` 의 `MC_COST_OPTIMIZER_MYSQL_ROOT_PASSWORD` 로 받은 값을 씁니다.
+
+```bash
+cd conf/docker
+# 1. cost DB 백업
+docker exec mc-cost-optimizer-db sh -c 'mariadb-dump -uroot -p"$MYSQL_ROOT_PASSWORD" --databases cost' > cost-db-backup.sql
+# 2. 업그레이드 적용 (다시 실행해도 안전)
+docker exec -i mc-cost-optimizer-db sh -c 'mariadb -uroot -p"$MYSQL_ROOT_PASSWORD"' < conf/mc-cost-optimizer/upgrade/0.7.0.sql
+```
+
+`upgrade/0.7.0.sql` 은 예전 init DDL 로 만든 cost DB 를 v0.7.0 스키마로 맞춥니다(빠진 테이블 4개, `gcp_billing_raw` K8s 컬럼, `servicegroup_meta` 기본 키와 `csp_instanceid varchar(300)`, 그 밖의 컬럼·인덱스 차이). 재기동은 필요 없습니다. `servicegroup_meta has duplicate (csp_type, csp_instanceid) rows` 로 멈추면 스크립트에 적힌 조회문으로 중복을 확인하고 `(csp_type, csp_instanceid)` 마다 한 행만 남긴 뒤 다시 실행하세요.
+
 ### HSTS 캐시 — 동일 도메인에서 dev ↔ prod 전환 시
 
 Mode A(자체 서명 인증서) → Mode B(Let's Encrypt)로 같은 도메인을 사용해 전환할 경우, 브라우저의 HSTS 캐시로 인해 접속이 차단될 수 있습니다.
