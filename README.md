@@ -343,6 +343,23 @@ docker exec mc-cost-optimizer-fe sh -c "
 
 > **Root fix**: The mc-cost-optimizer-fe source code needs to be updated so it always uses `https://{host}:9090` for IP and domain cases. See `todo_mc-cost-optimizer.md` for the development team handoff.
 
+### Cost Optimizer DB schema — keep the init DDL in sync and upgrade existing installations
+
+`conf/docker/conf/mc-cost-optimizer/init/01_init_cost_db_ddl.sql` is a copy of `mysql/init_cost_db_ddl.sql` in [m-cmp/mc-cost-optimizer](https://github.com/m-cmp/mc-cost-optimizer). The first line of the file names the source tag.
+
+- **When you change the `mc-costopti-*` image tags in `docker-compose.yaml`**, replace the init DDL with the file from the same tag. An out-of-date copy makes the cost APIs fail with `Table 'cost.…' doesn't exist`.
+- **Existing installations** do not pick up a new init DDL: MariaDB runs `/docker-entrypoint-initdb.d` only on an empty data directory. Apply the upgrade script for the target version from `conf/docker/conf/mc-cost-optimizer/upgrade/` instead. The scripts are idempotent, keep existing rows, and use the root password that the container received from `MC_COST_OPTIMIZER_MYSQL_ROOT_PASSWORD` in `.env`:
+
+```bash
+cd conf/docker
+# 1. Back up the cost DB
+docker exec mc-cost-optimizer-db sh -c 'mariadb-dump -uroot -p"$MYSQL_ROOT_PASSWORD" --databases cost' > cost-db-backup.sql
+# 2. Apply the upgrade (safe to run again)
+docker exec -i mc-cost-optimizer-db sh -c 'mariadb -uroot -p"$MYSQL_ROOT_PASSWORD"' < conf/mc-cost-optimizer/upgrade/0.7.0.sql
+```
+
+`upgrade/0.7.0.sql` brings a cost DB created from an older init DDL to the v0.7.0 schema (4 missing tables, `gcp_billing_raw` K8s columns, `servicegroup_meta` primary key and `csp_instanceid varchar(300)`, and other column and index differences). No restart is needed. If it stops with `servicegroup_meta has duplicate (csp_type, csp_instanceid) rows`, list them with the query in the script, keep one row per `(csp_type, csp_instanceid)`, and run it again.
+
 ### HSTS Cache — switching between dev and prod on the same domain
 
 When you switch from Mode A (self-signed cert) to Mode B (Let's Encrypt) using the same domain, the browser's HSTS cache may block the connection during the transition.
