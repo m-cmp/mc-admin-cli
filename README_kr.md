@@ -271,6 +271,8 @@ docker exec -i mc-cost-optimizer-db sh -c 'mariadb -uroot -p"$MYSQL_ROOT_PASSWOR
 
 `upgrade/0.7.0.sql` 은 예전 init DDL 로 만든 cost DB 를 v0.7.0 스키마로 맞춥니다(빠진 테이블 4개, `gcp_billing_raw` K8s 컬럼, `servicegroup_meta` 기본 키와 `csp_instanceid varchar(300)`, 그 밖의 컬럼·인덱스 차이). 재기동은 필요 없습니다. `servicegroup_meta has duplicate (csp_type, csp_instanceid) rows` 로 멈추면 스크립트에 적힌 조회문으로 중복을 확인하고 `(csp_type, csp_instanceid)` 마다 한 행만 남긴 뒤 다시 실행하세요.
 
+`upgrade/1.0.0.sql` 은 1.0.0 이미지로 올릴 때 0.7.0 스키마 위에 적용합니다. 컬럼 폭만 넓히며(`alarm_history.note` 300, `cur_origin` 과 `tbl_table_billing_detail_202409` 의 `product_instancetypefamily` 100) 데이터는 바꾸지 않습니다. 0.7.0 보다 오래된 init DDL 로 만든 DB 는 `0.7.0.sql` 을 먼저, 그다음 `1.0.0.sql` 을 같은 명령으로 적용하세요.
+
 ### HSTS 캐시 — 동일 도메인에서 dev ↔ prod 전환 시
 
 Mode A(자체 서명 인증서) → Mode B(Let's Encrypt)로 같은 도메인을 사용해 전환할 경우, 브라우저의 HSTS 캐시로 인해 접속이 차단될 수 있습니다.
