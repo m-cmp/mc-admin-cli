@@ -11,7 +11,7 @@ services:
       password:
 
   mc-iam-manager:
-    version: 0.7.5
+    version: 1.0.0
     baseurl: http://mc-iam-manager:5000
     auth:
       type: bearer
