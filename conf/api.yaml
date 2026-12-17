@@ -11,7 +11,7 @@ services:
       password:
 
   mc-iam-manager:
-    version: 0.7.4
+    version: 0.7.5
     baseurl: http://mc-iam-manager:5000
     auth:
       type: bearer
@@ -25,13 +25,13 @@ services:
       password: spider
 
   mc-web-console:
-    version: 0.7.7
+    version: 0.7.9
     baseurl: http://mc-web-console:3000
     auth:
       type: bearer
 
   mc-observability:
-    version: 0.7.0
+    version: 0.7.5
     baseurl: http://mc-observability-manager:18080
     auth:
 
@@ -4871,275 +4871,486 @@ serviceActions:
       method: get
       resourcePath: /api/o11y/readyz
       description: "mc-observability 헬스체크."
-    LogLabelsQuery:
-      method: get
-      resourcePath: /api/o11y/log/labels
-      description: Retrieve the list of label keys provided by Loki.
-    LogVolumeQuery:
-      method: get
-      resourcePath: /api/o11y/log/log_volumes
-      description: Retrieve log volumes (metric time series data) for the given period.
-    LogRangeQuery:
-      method: get
-      resourcePath: /api/o11y/log/query_range
-      description: Retrieve log data for a specific query within a given time range.
-    GetAllInfluxDB:
-      method: get
-      resourcePath: /api/o11y/monitoring/influxdb
-      description: Retrieve all InfluxDB servers
-    GetPlugins:
-      method: get
-      resourcePath: /api/o11y/monitoring/plugins
-      description: Retrieve plugin list
-    GetAllVMs:
-      method: get
-      resourcePath: /api/o11y/monitoring/vm
-      description: Retrieve all targets
-    GetPaginatedTriggerHistories:
-      method: get
-      resourcePath: /api/o11y/trigger/history
-      description: Get paginated trigger histories
-    GetPaginatedTriggerPolicies:
-      method: get
-      resourcePath: /api/o11y/trigger/policy
-      description: Get paginated trigger policies
-    CreateTriggerPolicy:
-      method: post
-      resourcePath: /api/o11y/trigger/policy
-      description: Create trigger policy
-    GetMeasurementFields:
-      method: get
-      resourcePath: /api/o11y/monitoring/influxdb/measurement
-      queryParams:
-      description: Retrieve InfluxDB measurements
-    GetMeasurementTags:
-      method: get
-      resourcePath: /api/o11y/monitoring/influxdb/tag
-      description: Retrieve InfluxDB tags
-    GetAllAlertRules:
-      method: get
-      resourcePath: /api/o11y/trigger/alert/alert-rules
-      description: Get all alert rules
-    GetAllAlerts:
-      method: get
-      resourcePath: /api/o11y/trigger/alert/alerts
-      description: Get all alerts
-    GetAllContactPoints:
-      method: get
-      resourcePath: /api/o11y/trigger/alert/contact-points
-      description: Get all contact points
-    CheckGrafanaHealthStatus:
-      method: get
-      resourcePath: /api/o11y/trigger/alert/health
-      description: Check grafana health status
-    GetPaginatedAlertTestHistories:
-      method: get
-      resourcePath: /api/o11y/trigger/alert/test-history
-      description: Get paginated alert test histories
-    GetSupportedNotificationChannels:
-      method: get
-      resourcePath: /api/o11y/trigger/noti/channel
-      description: Get supported notification channels
-    GetPaginatedNotificationHistories:
-      method: get
-      resourcePath: /api/o11y/trigger/noti/history
-      description: Get paginated notification histories
+    UpdateTriggerPolicy:
+      method: put
+      resourcePath: /api/o11y/trigger/policy/{id}
+      description: "Update trigger policy (title, thresholds, resource, aggregation, etc.)"
     DeleteTriggerPolicy:
       method: delete
       resourcePath: /api/o11y/trigger/policy/{id}
-      description: Delete trigger policy
-    LabelValueQuery:
-      method: get
-      resourcePath: /api/o11y/log/labels/{label}/values
-      description: Retrieve the list of values for a specific label key.
-    GetVMByNsMci:
-      method: get
-      resourcePath: /api/o11y/monitoring/{nsId}/{mciId}/vm
-      description: Retrieve target list by NS/MCI
-    TestAlertReceiverConnection:
-      method: post
-      resourcePath: /api/o11y/trigger/alert/alert-receiver/test
-      description: Test alert receiver connection
-    SearchAlertsByTitle:
-      method: get
-      resourcePath: /api/o11y/trigger/alert/alerts/search
-      description: Search alerts by title
-    UpdateTriggerHistoryComment:
-      method: put
-      resourcePath: /api/o11y/trigger/history/{id}/comment
-      description: Update trigger history comment
+      description: "Delete trigger policy"
     UpdateTriggerPolicyNotificationChannels:
       method: put
       resourcePath: /api/o11y/trigger/policy/{id}/channel
-      description: Update trigger policy notification channels
-    AddTriggerVM:
-      method: post
-      resourcePath: /api/o11y/trigger/policy/{id}/vm
-      description: Add trigger vm
-    RemoveTriggerVM:
-      method: delete
-      resourcePath: /api/o11y/trigger/policy/{id}/vm
-      description: Remove trigger vm
-    GetMetricsByVMId:
-      method: post
-      resourcePath: /api/o11y/monitoring/influxdb/metric/{nsId}/{mciId}/{vmId}
-      description: Retrieve InfluxDB metrics
-    GetMetricsByNsIdAndMciId:
-      method: post
-      resourcePath: /api/o11y/monitoring/influxdb/metric/{nsId}/{mciId}
-      description: Retrieve InfluxDB metrics
+      description: "Update trigger policy notification channels"
+    UpdateTriggerHistoryComment:
+      method: put
+      resourcePath: /api/o11y/trigger/history/{id}/comment
+      description: "Update trigger history comment"
     GetVM:
       method: get
-      resourcePath: /api/o11y/monitoring/{nsId}/{mciId}/vm/{vmId}
-      description: Retrieve single target
-    PostVM:
-      method: post
-      resourcePath: /api/o11y/monitoring/{nsId}/{mciId}/vm/{vmId}
-      description: Create target (VM)
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}
+      description: "Get target (VM)"
     PutVM:
       method: put
-      resourcePath: /api/o11y/monitoring/{nsId}/{mciId}/vm/{vmId}
-      description: Update target
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}
+      description: "Update target"
+    PostVM:
+      method: post
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}
+      description: "Create target (VM)"
     DeleteVM:
       method: delete
-      resourcePath: /api/o11y/monitoring/{nsId}/{mciId}/vm/{vmId}
-      description: Delete target
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}
+      description: "Delete target"
+    UpdateWindowsTraceAgent:
+      method: put
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/windows-trace-agent/update
+      description: "Update Windows OTel Java agent (jar 재다운로드)"
     GetMonitoringItems:
       method: get
-      resourcePath: /api/o11y/monitoring/{nsId}/{mciId}/vm/{vmId}/item
-      description: Retrieve monitoring item list
-    AddMonitoringItem:
-      method: post
-      resourcePath: /api/o11y/monitoring/{nsId}/{mciId}/vm/{vmId}/item
-      description: Add monitoring item
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/item
+      description: "Retrieve monitoring item list"
     UpdateMonitoringItem:
       method: put
-      resourcePath: /api/o11y/monitoring/{nsId}/{mciId}/vm/{vmId}/item
-      description: Update monitoring item
-    DeleteMonitoringItem:
-      method: delete
-      resourcePath: /api/o11y/monitoring/{nsId}/{mciId}/vm/{vmId}/item/{itemSeq}
-      description: Delete monitoring item
-    UpdateAnomalySetting:
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/item
+      description: "Update monitoring item"
+    AddMonitoringItem:
+      method: post
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/item
+      description: "Add monitoring item"
+    UpdateTraceAgent:
+      method: put
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/beyla/update
+      description: "Update Beyla trace agent (Linux only)"
+    setDefaultLLMConnection:
+      method: put
+      resourcePath: /api/o11y/insight/llm/connections/{connectionId}/default
+      description: "setDefaultLLMConnection"
+    PutAnomalyDetectionSettings:
       method: put
       resourcePath: /api/o11y/insight/anomaly-detection/settings/{settingSeq}
-      description: updateAnomalySetting
-    DeleteAnomalySetting:
+      description: "Modify the settings for a specific anomaly detection target, including the monitoring metric and interval."
+    DeleteAnomalyDetectionSettings:
       method: delete
       resourcePath: /api/o11y/insight/anomaly-detection/settings/{settingSeq}
-      description: deleteAnomalySetting
-    PredictMonitoringDataForMci:
+      description: "Remove a target from anomaly detection, stopping and removing any scheduled tasks."
+    GetPaginatedTriggerPolicies:
+      method: get
+      resourcePath: /api/o11y/trigger/policy
+      description: "Get paginated trigger policies"
+    CreateTriggerPolicy:
       method: post
-      resourcePath: /api/o11y/insight/predictions/ns/{nsId}/mci/{mciId}
-      description: predictMonitoringDataForMci
-    PredictMonitoringDataForVm:
+      resourcePath: /api/o11y/trigger/policy
+      description: "Create trigger policy"
+    AddTriggerVM:
       method: post
-      resourcePath: /api/o11y/insight/predictions/ns/{nsId}/mci/{mciId}/vm/{vmId}
-      description: predictMonitoringDataForVm
-    QueryLogAnalysis:
+      resourcePath: /api/o11y/trigger/policy/{id}/node
+      description: "Add trigger vm"
+    RemoveTriggerVM:
+      method: delete
+      resourcePath: /api/o11y/trigger/policy/{id}/node
+      description: "Remove trigger vm"
+    RestartWindowsTraceAgent:
+      method: post
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/windows-trace-agent/restart
+      description: "RestartWindowsTraceAgent"
+    InstallWindowsTraceAgent:
+      method: post
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/windows-trace-agent/install
+      description: "Windows VM에 OpenTelemetry Java Auto-Instrumentation jar 및 환경변수를 설치한다. Linux VM에 호출하면 throw하므로, Linux에는 /beyla/install을 사용하라."
+    installMonitoringAgent:
+      method: post
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/monitoring-agent
+      description: "Install only the monitoring agent (telegraf) on the node"
+    uninstallMonitoringAgent:
+      method: delete
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/monitoring-agent
+      description: "Uninstall only the monitoring agent (telegraf) from the node"
+    installLogAgent:
+      method: post
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/log-agent
+      description: "Install only the log agent (fluent-bit) on the node"
+    uninstallLogAgent:
+      method: delete
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/log-agent
+      description: "Uninstall only the log agent (fluent-bit) from the node"
+    RestartTraceAgent:
+      method: post
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/beyla/restart
+      description: "Restart Beyla trace agent (Linux only)"
+    InstallTraceAgent:
+      method: post
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/beyla/install
+      description: "Linux VM에 Beyla eBPF trace agent를 설치한다. Windows VM에 호출하면 throw하므로, Windows에는 /windows-trace-agent/install을 사용하라."
+    installLogNode:
+      method: post
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/node/{nodeName}/log-agent
+      description: "Install fluent-bit log agent on a single node"
+    uninstallLogNode:
+      method: delete
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/node/{nodeName}/log-agent
+      description: "Uninstall fluent-bit log agent from a single node"
+    installNode:
+      method: post
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/node/{nodeName}/agent
+      description: "Install host Telegraf agent on a single node (optional metric selection)"
+    uninstallNode:
+      method: delete
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/node/{nodeName}/agent
+      description: "Uninstall host Telegraf agent from a single node"
+    logStatus:
+      method: get
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/log-agent
+      description: "Per-node log agent status (running = node logs in Loki recently)"
+    installLog:
+      method: post
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/log-agent
+      description: "Install fluent-bit log agent on every node of the cluster"
+    uninstallLog:
+      method: delete
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/log-agent
+      description: "Uninstall fluent-bit log agent from every node of the cluster"
+    status:
+      method: get
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/agent
+      description: "Per-node agent status (running = reported to InfluxDB recently)"
+    install:
+      method: post
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/agent
+      description: "Install host Telegraf agent on every node of the cluster"
+    uninstall:
+      method: delete
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/agent
+      description: "Uninstall host Telegraf agent from every node of the cluster"
+    GetTagValues:
+      method: post
+      resourcePath: /api/o11y/monitoring/influxdb/tag/values
+      description: "List the values one tag takes across every InfluxDB server, narrowed by equality filters on other tags. Drives the RCA metric scope picker."
+    GetMetricsByNsIdAndInfraId:
+      method: post
+      resourcePath: /api/o11y/monitoring/influxdb/metric/{nsId}/{infraId}
+      description: "Retrieve InfluxDB metrics"
+    GetMetricsByVMId:
+      method: post
+      resourcePath: /api/o11y/monitoring/influxdb/metric/{nsId}/{infraId}/{nodeId}
+      description: "Retrieve InfluxDB metrics"
+    WarmMonitoringCache:
+      method: post
+      resourcePath: /api/o11y/monitoring/influxdb/cache/warm
+      description: "Trigger an immediate cache-warming pass over the current top-N targets."
+    GetGpuMetrics:
+      method: post
+      resourcePath: /api/o11y/monitoring/gpu/metric/{nsId}/{infraId}/{nodeId}
+      description: "Retrieve GPU metrics. The measurement is fixed to `dcgm`; requested fields are validated against the GPU metric field definitions. Use group_by/conditions with the tags nvidia-smi reports (e.g., uuid, index, name) to query per-GPU series."
+    GetRcaSchedules:
+      method: get
+      resourcePath: /api/o11y/insight/rca/schedules
+      description: "Get Rca Schedules"
+    PostRcaSchedule:
+      method: post
+      resourcePath: /api/o11y/insight/rca/schedules
+      description: "Post Rca Schedule"
+    PostRcaQuery:
+      method: post
+      resourcePath: /api/o11y/insight/rca/query
+      description: "Run RCA with bounded trace, log, and metric evidence collection."
+    PostPredictionMCI:
+      method: post
+      resourcePath: /api/o11y/insight/predictions/ns/{nsId}/infra/{infraId}
+      description: "Predict future metrics (cpu, mem, disk, system) for a given mci group. For cpu, predicted_value is CPU usage percent (100 - usage_idle)."
+    PostPredictionVM:
+      method: post
+      resourcePath: /api/o11y/insight/predictions/ns/{nsId}/infra/{infraId}/node/{nodeId}
+      description: "Predict future metrics (cpu, mem, disk, system) for a given vm. For cpu, predicted_value is CPU usage percent (100 - usage_idle)."
+    PostLogAnalysisQuery:
       method: post
       resourcePath: /api/o11y/insight/log-analysis/query
-      description: queryLogAnalysis
-    GetLLMChatSessions:
+      description: "Submit a query to the log analysis chat session for intelligent log investigation and troubleshooting."
+    GetLLMSessions:
       method: get
-      resourcePath: /api/o11y/insight/llm/session
-      description: getLLMChatSessions
-    PostLLMChatSession:
+      resourcePath: /api/o11y/insight/llm/sessions
+      description: "Get Llm Sessions"
+    PostLLMSession:
       method: post
-      resourcePath: /api/o11y/insight/llm/session
-      description: postLLMChatSession
-    DeleteLLMChatSession:
-      method: delete
-      resourcePath: /api/o11y/insight/llm/session
-      description: deleteLLMChatSession
-    GetLLMApiKeys:
-      method: get
-      resourcePath: /api/o11y/insight/llm/api-keys
-      description: getLLMApiKeys
-    PostLLMApiKeys:
-      method: post
-      resourcePath: /api/o11y/insight/llm/api-keys
-      description: postLLMApiKeys
-    PredictAnomalyDetection:
-      method: post
-      resourcePath: /api/o11y/insight/anomaly-detection/{settingSeq}
-      description: predictAnomalyDetection
-    GetAnomalySettings:
-      method: get
-      resourcePath: /api/o11y/insight/anomaly-detection/settings
-      description: getAnomalySettings
-    CreateAnomalySetting:
-      method: post
-      resourcePath: /api/o11y/insight/anomaly-detection/settings
-      description: createAnomalySetting
-    QueryAlertAnalysis:
-      method: post
-      resourcePath: /api/o11y/insight/alert-analysis/query
-      description: queryAlertAnalysis
-    GetPredictionOptions:
-      method: get
-      resourcePath: /api/o11y/insight/predictions/options
-      description: getPredictionOptions
-    GetPredictionVMHistory:
-      method: get
-      resourcePath: /api/o11y/insight/predictions/ns/{nsId}/mci/{mciId}/vm/{vmId}/history
-      description: getPredictionVMHistory
-    GetPredictionMCIHistory:
-      method: get
-      resourcePath: /api/o11y/insight/predictions/ns/{nsId}/mci/{mciId}/history
-      description: getPredictionMCIHistory
-    GetPredictionMeasurements:
-      method: get
-      resourcePath: /api/o11y/insight/predictions/measurement
-      description: getPredictionMeasurements
-    GetPredictionSpecificMeasurement:
-      method: get
-      resourcePath: /api/o11y/insight/predictions/measurement/{measurement}
-      description: getPredictionSpecificMeasurement
-    GetLLMSessionHistory:
-      method: get
-      resourcePath: /api/o11y/insight/llm/session/{sessionId}/history
-      description: getLLMSessionHistory
-    GetLLMModelOptions:
-      method: get
-      resourcePath: /api/o11y/insight/llm/model
-      description: getLLMModelOptions
-    GetAnomalySettingsForMci:
-      method: get
-      resourcePath: /api/o11y/insight/anomaly-detection/settings/ns/{nsId}/mci/{mciId}
-      description: getAnomalySettingsForMci
-    GetAnomalySettingsForVm:
-      method: get
-      resourcePath: /api/o11y/insight/anomaly-detection/settings/ns/{nsId}/mci/{mciId}/vm/{vmId}
-      description: getAnomalySettingsForVm
-    GetOptions:
-      method: get
-      resourcePath: /api/o11y/insight/anomaly-detection/options
-      description: getOptions
-    GetAnomalyDetectionVMHistory:
-      method: get
-      resourcePath: /api/o11y/insight/anomaly-detection/ns/{nsId}/mci/{mciId}/vm/{vmId}/history
-      description: getAnomalyDetectionVMHistory
-    GetAnomalyDetectionMCIHistory:
-      method: get
-      resourcePath: /api/o11y/insight/anomaly-detection/ns/{nsId}/mci/{mciId}/history
-      description: getAnomalyDetectionMCIHistory
-    GetMeasurements:
-      method: get
-      resourcePath: /api/o11y/insight/anomaly-detection/measurement
-      description: getMeasurements
-    GetSpecificMeasurement:
-      method: get
-      resourcePath: /api/o11y/insight/anomaly-detection/measurement/{measurement}
-      description: getSpecificMeasurement
+      resourcePath: /api/o11y/insight/llm/sessions
+      description: "Post Llm Session"
     DeleteAllLLMChatSessions:
       method: delete
       resourcePath: /api/o11y/insight/llm/sessions
-      description: deleteAllLLMChatSessions
-    DeleteLLMApiKeys:
+      description: "Delete All Llm Chat Sessions"
+    GetLLMConnections:
+      method: get
+      resourcePath: /api/o11y/insight/llm/connections
+      description: "Get Llm Connections"
+    PostLLMConnection:
+      method: post
+      resourcePath: /api/o11y/insight/llm/connections
+      description: "Post Llm Connection"
+    PostAnomalyDetection:
+      method: post
+      resourcePath: /api/o11y/insight/anomaly-detection/{settingSeq}
+      description: "Request anomaly detection"
+    GetAllAnomalyDetectionSettings:
+      method: get
+      resourcePath: /api/o11y/insight/anomaly-detection/settings
+      description: "Fetch the current settings for all anomaly detection targets."
+    PostAnomalyDetectionSettings:
+      method: post
+      resourcePath: /api/o11y/insight/anomaly-detection/settings
+      description: "Register a target for anomaly detection and automatically schedule detection tasks."
+    PostAlertAnalysisQuery:
+      method: post
+      resourcePath: /api/o11y/insight/alert-analysis/query
+      description: "Submit a query to the alert analysis chat session for intelligent alert investigation."
+    deleteRcaSchedule:
       method: delete
-      resourcePath: /api/o11y/insight/llm/api-Keys
-      description: deleteLLMApiKeys
+      resourcePath: /api/o11y/insight/rca/schedules/{scheduleId}
+      description: "deleteRcaSchedule"
+    patchRcaSchedule:
+      method: patch
+      resourcePath: /api/o11y/insight/rca/schedules/{scheduleId}
+      description: "patchRcaSchedule"
+    getLLMConnection:
+      method: get
+      resourcePath: /api/o11y/insight/llm/connections/{connectionId}
+      description: "getLLMConnection"
+    deleteLLMConnection:
+      method: delete
+      resourcePath: /api/o11y/insight/llm/connections/{connectionId}
+      description: "deleteLLMConnection"
+    patchLLMConnection:
+      method: patch
+      resourcePath: /api/o11y/insight/llm/connections/{connectionId}
+      description: "patchLLMConnection"
+    GetPaginatedNotificationHistories:
+      method: get
+      resourcePath: /api/o11y/trigger/noti/history
+      description: "Get paginated notification histories"
+    GetSupportedNotificationChannels:
+      method: get
+      resourcePath: /api/o11y/trigger/noti/channel
+      description: "Get supported notification channels"
+    GetPaginatedTriggerHistories:
+      method: get
+      resourcePath: /api/o11y/trigger/history
+      description: "Get paginated trigger histories"
+    GetPaginatedAlertTestHistories:
+      method: get
+      resourcePath: /api/o11y/trigger/alert/test-history
+      description: "Get paginated alert test histories"
+    CheckGrafanaHealthStatus:
+      method: get
+      resourcePath: /api/o11y/trigger/alert/health
+      description: "Check grafana health status"
+    GetAllContactPoints:
+      method: get
+      resourcePath: /api/o11y/trigger/alert/contact-points
+      description: "Get all contact points"
+    GetAllAlerts:
+      method: get
+      resourcePath: /api/o11y/trigger/alert/alerts
+      description: "Get all alerts"
+    SearchAlertsByTitle:
+      method: get
+      resourcePath: /api/o11y/trigger/alert/alerts/search
+      description: "Search alerts by title"
+    GetAllAlertRules:
+      method: get
+      resourcePath: /api/o11y/trigger/alert/alert-rules
+      description: "Get all alert rules"
+    TraceDetail:
+      method: get
+      resourcePath: /api/o11y/trace/{traceId}
+      description: "Retrieve the flattened span list of a single trace (no flame graph)."
+    TraceServiceList:
+      method: get
+      resourcePath: /api/o11y/trace/services
+      description: "List service.name values in Tempo, optionally narrowed by scope (framework | vm | all). Drives the UI service dropdown."
+    TraceSearch:
+      method: get
+      resourcePath: /api/o11y/trace/search
+      description: "Search Tempo trace summaries. Provide a raw TraceQL `query`, or filter with `service` / `keyword` over a time window."
+    TraceAttributeList:
+      method: get
+      resourcePath: /api/o11y/trace/attributes
+      description: "List the attribute names Tempo saw in a window, written as TraceQL uses them (resource.x, span.x, intrinsics bare). Drives the RCA trace scope picker."
+    TraceAttributeValueList:
+      method: get
+      resourcePath: /api/o11y/trace/attributes/{attribute}/values
+      description: "List the values one attribute takes in a window, each with its Tempo type, optionally narrowed by a spanset."
+    GetVMByNsMci:
+      method: get
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node
+      description: "Retrieve target list by NS/MCI"
+    GetWindowsTraceAgentStatus:
+      method: get
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/windows-trace-agent/status
+      description: "Get Windows OTel Java agent status"
+    CheckBeylaSystemRequirements:
+      method: get
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/beyla/system-check
+      description: "Check if the target VM meets Beyla system requirements (kernel version, BTF support)"
+    GetBeylaAgentStatus:
+      method: get
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/beyla/status
+      description: "Get Beyla APM/Trace agent status on the target VM"
+    GetPlugins:
+      method: get
+      resourcePath: /api/o11y/monitoring/plugins
+      description: "Retrieve plugin list"
+    GetAllVMs:
+      method: get
+      resourcePath: /api/o11y/monitoring/node
+      description: "Retrieve all targets"
+    nodeMetrics:
+      method: get
+      resourcePath: /api/o11y/monitoring/k8s/{nsId}/{clusterId}/node/{nodeName}/agent/metrics
+      description: "Available metric inputs and the ones currently active on the node"
+    GetAllInfluxDB:
+      method: get
+      resourcePath: /api/o11y/monitoring/influxdb
+      description: "Retrieve all InfluxDB servers"
+    GetMeasurementTags:
+      method: get
+      resourcePath: /api/o11y/monitoring/influxdb/tag
+      description: "Retrieve InfluxDB tags"
+    GetMeasurementFields:
+      method: get
+      resourcePath: /api/o11y/monitoring/influxdb/measurement
+      description: "Retrieve InfluxDB measurements"
+    GetMonitoringCacheStats:
+      method: get
+      resourcePath: /api/o11y/monitoring/influxdb/cache/stats
+      description: "Retrieve in-memory monitoring metric cache statistics"
+    GetGpuMetricFields:
+      method: get
+      resourcePath: /api/o11y/monitoring/gpu/list
+      description: "Retrieve GPU(DCGM) metric categories and field definitions (name, description, unit)"
+    CheckGpuMetricFields:
+      method: get
+      resourcePath: /api/o11y/monitoring/gpu/field/check/{nsId}/{infraId}/{nodeId}
+      description: "Check whether each GPU metric field has data within the recent 5 minutes"
+    GetVMMonitoringCached:
+      method: get
+      resourcePath: /api/o11y/monitoring/csp/node/{nodeName}/{measurement}
+      description: "Proxy cb-spider /spider/monitoring/vm/{vmName}/{measurement} with Caffeine caching."
+    getClusters:
+      method: get
+      resourcePath: /api/o11y/monitoring/csp/clusters
+      description: "List K8s clusters (with node-group detail) for a connection, cached ~30s to avoid hitting cb-spider on every page load."
+    GetClusterNodeMonitoringCached:
+      method: get
+      resourcePath: /api/o11y/monitoring/csp/cluster/{clusterName}/{nodeGroupName}/{nodeNumber}/{measurement}
+      description: "Proxy cb-spider /spider/monitoring/clusternode/{...} with Caffeine caching."
+    cacheStats:
+      method: get
+      resourcePath: /api/o11y/monitoring/csp/cache/stats
+      description: "GetCspCacheStats"
+    LogRangeQuery:
+      method: get
+      resourcePath: /api/o11y/log/query_range
+      description: "Retrieve log data for a specific query within a given time range."
+    LogVolumeQuery:
+      method: get
+      resourcePath: /api/o11y/log/log_volumes
+      description: "Retrieve log volumes (metric time series data) for the given period."
+    LogLabelsQuery:
+      method: get
+      resourcePath: /api/o11y/log/labels
+      description: "Retrieve the list of label keys provided by Loki."
+    LabelValueQuery:
+      method: get
+      resourcePath: /api/o11y/log/labels/{label}/values
+      description: "Retrieve the list of values for a specific label key."
+    GetRcaRecords:
+      method: get
+      resourcePath: /api/o11y/insight/rca/records
+      description: "List RCA records."
+    getRcaRecord:
+      method: get
+      resourcePath: /api/o11y/insight/rca/records/{analysisId}
+      description: "getRcaRecord"
+    GetPredictionOptions:
+      method: get
+      resourcePath: /api/o11y/insight/predictions/options
+      description: "Fetch the available target types, metric types, and prediction range options for the prediction API."
+    GetPredictionVMHistory:
+      method: get
+      resourcePath: /api/o11y/insight/predictions/ns/{nsId}/infra/{infraId}/node/{nodeId}/history
+      description: "Get previously stored prediction data for a specific vm. For cpu, predicted_value is CPU usage percent (100 - usage_idle)."
+    GetPredictionMCIHistory:
+      method: get
+      resourcePath: /api/o11y/insight/predictions/ns/{nsId}/infra/{infraId}/history
+      description: "Get previously stored prediction data for a specific mci group. For cpu, predicted_value is CPU usage percent (100 - usage_idle)."
+    GetPredictionMeasurementList:
+      method: get
+      resourcePath: /api/o11y/insight/predictions/measurement
+      description: "Get measurements, field lists available for the feature"
+    GetPredictionFieldListByMeasurement:
+      method: get
+      resourcePath: /api/o11y/insight/predictions/measurement/{measurement}
+      description: "Get Field list of specific measurement available for that feature"
+    GetLLMSessionHistory:
+      method: get
+      resourcePath: /api/o11y/insight/llm/sessions/{sessionId}/history
+      description: "Retrieve the conversation history for a specific LLM chat session."
+    getLLMConnectionModels:
+      method: get
+      resourcePath: /api/o11y/insight/llm/connections/{connectionId}/models
+      description: "getLLMConnectionModels"
+    GetMCIAnomalyDetectionSettings:
+      method: get
+      resourcePath: /api/o11y/insight/anomaly-detection/settings/ns/{nsId}/infra/{infraId}
+      description: "Fetch the current anomaly detection settings for a specific mci group."
+    GetVMAnomalyDetectionSettings:
+      method: get
+      resourcePath: /api/o11y/insight/anomaly-detection/settings/ns/{nsId}/infra/{infraId}/node/{nodeId}
+      description: "Fetch the current anomaly detection settings for a specific vm."
+    GetAnomalyDetectionOptions:
+      method: get
+      resourcePath: /api/o11y/insight/anomaly-detection/options
+      description: "Fetch the available target types, metric types, and interval options for the anomaly detection API."
+    GetAnomalyDetectionVMHistory:
+      method: get
+      resourcePath: /api/o11y/insight/anomaly-detection/ns/{nsId}/infra/{infraId}/node/{nodeId}/history
+      description: "Fetch the results of anomaly detection for a specific vm within a given time range."
+    GetAnomalyDetectionMCIHistory:
+      method: get
+      resourcePath: /api/o11y/insight/anomaly-detection/ns/{nsId}/infra/{infraId}/history
+      description: "Fetch the results of anomaly detection for mci group within a given time range."
+    GetAnomalyMeasurementList:
+      method: get
+      resourcePath: /api/o11y/insight/anomaly-detection/measurement
+      description: "Get measurements, field lists available for the feature"
+    GetAnomalyFieldListByMeasurement:
+      method: get
+      resourcePath: /api/o11y/insight/anomaly-detection/measurement/{measurement}
+      description: "Get Field list of specific measurements available for that feature"
+    UninstallWindowsTraceAgent:
+      method: delete
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/windows-trace-agent/uninstall
+      description: "환경변수 제거 + jar 삭제 + 사이트 폴더 정리. 호스트의 Java 앱은 재시작해야 trace 송신이 완전히 중지된다."
+    DeleteMonitoringItem:
+      method: delete
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/item/{itemSeq}
+      description: "Delete monitoring item"
+    UninstallTraceAgent:
+      method: delete
+      resourcePath: /api/o11y/monitoring/{nsId}/{infraId}/node/{nodeId}/beyla/uninstall
+      description: "Uninstall Beyla trace agent (Linux only)"
+    InvalidateMonitoringCache:
+      method: delete
+      resourcePath: /api/o11y/monitoring/influxdb/cache
+      description: "Invalidate all entries in the monitoring metric cache"
+    invalidateCache:
+      method: delete
+      resourcePath: /api/o11y/monitoring/csp/cache
+      description: "InvalidateCspCache"
+    DeleteLLMChatSession:
+      method: delete
+      resourcePath: /api/o11y/insight/llm/sessions/{sessionId}
+      description: "Delete a specific LLM chat session and its conversation history."
   mc-application-manager:
     GetAppMgrReadyz:
       method: get
