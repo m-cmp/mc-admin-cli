@@ -1,6 +1,6 @@
--- Source: m-cmp/mc-cost-optimizer v0.7.0 mysql/init_cost_db_ddl.sql (keep in sync with the cost-optimizer image tag)
--- Local change: alarm_history.note is varchar(300) (upstream: varchar(200)), kept from mc-admin-cli #118.
--- Existing installations: apply ../upgrade/0.7.0.sql (this directory runs only on an empty data directory).
+-- Source: m-cmp/mc-cost-optimizer v1.0.0 mysql/init_cost_db_ddl.sql (keep in sync with the cost-optimizer image tag)
+-- Existing installations: apply ../upgrade/1.0.0.sql (this directory runs only on an empty data directory).
+-- Installations created from an init DDL older than 0.7.0 apply ../upgrade/0.7.0.sql first.
 
 CREATE DATABASE IF NOT EXISTS cost;
 
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS `cur_origin` (
                               `product_instanceFamily` varchar(100) DEFAULT NULL,
                               `product_location` varchar(100) DEFAULT NULL,
                               `lineitem_operation` varchar(100) DEFAULT NULL,
-                              `product_instancetypefamily` varchar(20) DEFAULT NULL,
+                              `product_instancetypefamily` varchar(100) DEFAULT NULL,
                               `lineitem_usagetype` varchar(100) DEFAULT NULL,
                               `product_vcpu` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci DEFAULT NULL,
                               `product_memory` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci DEFAULT NULL
@@ -212,7 +212,7 @@ CREATE TABLE IF NOT EXISTS `tbl_table_billing_detail_202409` (
                                                    `product_instanceFamily` varchar(100) DEFAULT NULL,
                                                    `product_location` varchar(100) DEFAULT NULL,
                                                    `lineitem_operation` varchar(100) DEFAULT NULL,
-                                                   `product_instancetypefamily` varchar(20) DEFAULT NULL,
+                                                   `product_instancetypefamily` varchar(100) DEFAULT NULL,
                                                    `lineitem_usagetype` varchar(100) DEFAULT NULL,
                                                    `product_vcpu` varchar(30) DEFAULT NULL,
                                                    `product_memory` varchar(30) DEFAULT NULL

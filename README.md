@@ -360,6 +360,8 @@ docker exec -i mc-cost-optimizer-db sh -c 'mariadb -uroot -p"$MYSQL_ROOT_PASSWOR
 
 `upgrade/0.7.0.sql` brings a cost DB created from an older init DDL to the v0.7.0 schema (4 missing tables, `gcp_billing_raw` K8s columns, `servicegroup_meta` primary key and `csp_instanceid varchar(300)`, and other column and index differences). No restart is needed. If it stops with `servicegroup_meta has duplicate (csp_type, csp_instanceid) rows`, list them with the query in the script, keep one row per `(csp_type, csp_instanceid)`, and run it again.
 
+`upgrade/1.0.0.sql` is applied on top of the 0.7.0 schema when you move to the 1.0.0 images. It only widens columns (`alarm_history.note` to 300, `product_instancetypefamily` to 100 in `cur_origin` and `tbl_table_billing_detail_202409`) and changes no rows. A DB created from an init DDL older than 0.7.0 applies `0.7.0.sql` first, then `1.0.0.sql`; use the same command with `upgrade/1.0.0.sql`.
+
 ### HSTS Cache — switching between dev and prod on the same domain
 
 When you switch from Mode A (self-signed cert) to Mode B (Let's Encrypt) using the same domain, the browser's HSTS cache may block the connection during the transition.
