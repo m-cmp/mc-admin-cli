@@ -70,7 +70,7 @@ func SetBasicAuth() {
 	if username != "" && password != "" {
 		if isVerbose {
 			fmt.Println("username : " + username)
-			fmt.Println("password : " + password)
+			fmt.Println("password : " + maskedPassword)
 		}
 		client.SetBasicAuth(username, password)
 	}
@@ -86,10 +86,45 @@ func SetAuthToken() {
 
 	if authToken != "" {
 		if isVerbose {
-			fmt.Printf("sets the auth token of the `Authorization` header : [%s]\n", authToken)
+			fmt.Printf("sets the auth token of the `Authorization` header : [%s]\n", maskSecret(authToken))
 		}
 		client.SetAuthToken(authToken)
 	}
+}
+
+// maskedPassword is printed instead of the basic-auth password in verbose output.
+const maskedPassword = "****"
+
+// maskSecret hides a credential in verbose output, keeping only the first 4
+// characters of values long enough that the prefix does not reveal much.
+func maskSecret(v string) string {
+	if len(v) <= 8 {
+		return "****"
+	}
+	return v[:4] + "****"
+}
+
+// sensitiveHeaders are header names whose values are masked in verbose output.
+var sensitiveHeaders = map[string]bool{
+	"authorization":       true,
+	"proxy-authorization": true,
+	"cookie":              true,
+	"set-cookie":          true,
+	"x-api-key":           true,
+	"x-auth-token":        true,
+}
+
+// maskHeaderValue masks the value of credential-bearing headers. For
+// Authorization-style values ("<scheme> <credential>") the scheme is kept.
+func maskHeaderValue(name, value string) string {
+	lower := strings.ToLower(name)
+	if !sensitiveHeaders[lower] && !strings.Contains(lower, "token") && !strings.Contains(lower, "secret") {
+		return value
+	}
+	if scheme, cred, ok := strings.Cut(value, " "); ok && (lower == "authorization" || lower == "proxy-authorization") {
+		return scheme + " " + maskSecret(strings.TrimSpace(cred))
+	}
+	return maskSecret(value)
 }
 
 // func SetHeaders(req *resty.Request) {
@@ -109,7 +144,8 @@ func SetHeaders() {
 		}
 		req.Header.Set(strings.TrimSpace(headerParts[0]), strings.TrimSpace(headerParts[1]))
 		if isVerbose {
-			fmt.Printf("%s : %s\n", strings.TrimSpace(headerParts[0]), strings.TrimSpace(headerParts[1]))
+			name, value := strings.TrimSpace(headerParts[0]), strings.TrimSpace(headerParts[1])
+			fmt.Printf("%s : %s\n", name, maskHeaderValue(name, value))
 		}
 	} // end for
 }
@@ -219,7 +255,7 @@ func init() {
 	restCmd.PersistentFlags().StringVarP(&authScheme, "authScheme", "", "", "sets the auth scheme type in the HTTP request.(Exam. OAuth)(The default auth scheme is Bearer)")
 
 	// Add flag to show response headers
-	restCmd.PersistentFlags().BoolVarP(&isShowHeaders, "head", "I", false, "Show response headers only")
+	restCmd.PersistentFlags().BoolVarP(&isShowHeaders, "head", "I", false, "Also print the response headers before the body (does not send a HEAD request; the command's method, e.g. GET, is used)")
 
 	// Add flag for post data
 	restCmd.PersistentFlags().StringVarP(&sendData, "data", "d", "", "Data to send to the server")

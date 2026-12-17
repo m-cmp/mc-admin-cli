@@ -23,9 +23,21 @@ var RootCmd = &cobra.Command{
 	// Uncomment the following line if your bare application
 }
 
-// buildVersion reads the VCS revision Go embeds automatically when building
-// from within a git checkout (default since Go 1.18, no ldflags required).
+// version is injected at build time by src/Makefile:
+//
+//	-ldflags "-X github.com/mc-admin-cli/mcc/src/cmd.version=<short sha>[-dirty]"
+//
+// It takes precedence so that the commit is recorded regardless of where the
+// binary is built (e.g. a git worktree or -buildvcs=false, where Go omits the
+// vcs.* build settings).
+var version string
+
+// buildVersion returns the injected version, then falls back to the VCS
+// revision Go embeds automatically (Go 1.18+), and finally to "dev".
 func buildVersion() string {
+	if version != "" {
+		return version
+	}
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
 		return "dev"
