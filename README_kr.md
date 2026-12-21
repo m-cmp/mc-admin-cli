@@ -86,7 +86,7 @@ cd mc-admin-cli/bin
 
 안정적인 인프라 구축을 위해 최신 개발 버전 대신 `-b` 플래그를 사용하여 특정 [릴리스 버전](https://github.com/m-cmp/mc-admin-cli/releases)을 명시적으로 클론하는 것을 권장합니다.
 ```shell
-git clone https://github.com/m-cmp/mc-admin-cli.git -b v0.5.0
+git clone https://github.com/m-cmp/mc-admin-cli.git -b v1.0.0
 cd mc-admin-cli/bin
 ```
 

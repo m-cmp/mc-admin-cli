@@ -83,7 +83,7 @@ cd ~/workspace
 For stable deployment, clone a specific [released version](https://github.com/m-cmp/mc-admin-cli/releases):
 
 ```bash
-git clone https://github.com/m-cmp/mc-admin-cli.git -b v0.5.0
+git clone https://github.com/m-cmp/mc-admin-cli.git -b v1.0.0
 cd mc-admin-cli/bin
 ./mcc --version   # optional: confirm the pre-built binary runs on this OS
 ```
