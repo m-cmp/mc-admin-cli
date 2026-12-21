@@ -106,7 +106,7 @@ For more detailed installation guide, please refer to the [Running on Single Ins
 
 For stable infrastructure deployment, it is recommended to explicitly clone a specific [released version](https://github.com/m-cmp/mc-admin-cli/releases) using the `-b` flag instead of using the latest development version.
 ```shell
-git clone https://github.com/m-cmp/mc-admin-cli.git -b v0.5.0
+git clone https://github.com/m-cmp/mc-admin-cli.git -b v1.0.0
 cd mc-admin-cli/bin
 ```
 
