@@ -237,7 +237,6 @@ Or run individual steps manually using `conf/docker/conf/mc-iam-manager/1_setup_
 curl -kI https://<DOMAIN>:33002    # Grafana dashboard proxy
 curl -kI https://<DOMAIN>:7780     # Cost Optimizer FE proxy
 curl -k  https://<DOMAIN>:9090/api/costopti/be/readyz    # Cost Optimizer BE proxy
-curl -k  https://<DOMAIN>:9000/actuator/health 2>/dev/null || true  # Cost Optimizer alarm proxy
 ```
 Expected: `:33002` and `:7780` return `HTTP/2 200`; `:9090/readyz` returns `Application is ready`.
 
@@ -475,7 +474,7 @@ The following ports should be registered in the firewall if needed:
 | mc-cost-optimizer-cost-collector | 8881 | TCP | Cost Collector |
 | mc-cost-optimizer-cost-processor | 18082 | TCP | Cost Processor |
 | mc-cost-optimizer-cost-selector | 8083 | TCP | Cost Selector |
-| mc-cost-optimizer-alarm-service | 9000 | TCP | Alarm Service (internal, accessed via IAM nginx :9000 HTTPS proxy) |
+| mc-cost-optimizer-alarm-service | 9000 | TCP | Alarm Service (internal-only, accessed via `mc-cost-optimizer-be` `/api/costopti/be/alert/**`) |
 | mc-cost-optimizer-asset-collector | 8091 | TCP | Asset Collector |
 | mc-cost-optimizer-cost-azure-collector | 18093 | TCP | Azure Cost Collector |
 | mc-cost-optimizer-cost-ncp-collector | 18094 | TCP | NCP Cost Collector |
@@ -510,7 +509,7 @@ The following ports should be registered in the firewall if needed:
 ### **MC-OBSERVABILITY**
 | Service | Port | Protocol | Description |
 |---------|------|----------|-------------|
-| mc-observability-manager | 18080 | TCP | Observability Manager |
+| mc-observability-manager | 18080 | TCP | Observability Manager (localhost `127.0.0.1` only; internal network access for services) |
 | mc-observability-infra | 33000 | TCP | Observability Infrastructure |
 | mc-observability-rabbitmq | 5672, 1883, 15672 | TCP | RabbitMQ (AMQP, MQTT, Management) |
 | mc-observability-maria | 3306 | TCP | MariaDB |
@@ -536,7 +535,6 @@ The following ports must be registered in the firewall:
 | mc-iam-manager-nginx | 33002 | TCP | Grafana iframe proxy (HTTPS) |
 | mc-iam-manager-nginx | 7780 | TCP | Cost Optimizer FE iframe proxy (HTTPS) |
 | mc-iam-manager-nginx | 9090 | TCP | Cost Optimizer BE HTTPS proxy (required for iframe API calls) |
-| mc-iam-manager-nginx | 9000 | TCP | Cost Optimizer alarm HTTPS proxy (required for iframe API calls) |
 | mc-web-console-api | 3000 | TCP | Web Console API |
 
 
