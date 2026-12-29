@@ -391,7 +391,6 @@ services:
       - "${MC_OBSERVABILITY_GRAFANA_PROXY_PORT}:${MC_OBSERVABILITY_GRAFANA_PROXY_PORT}"
       - "${MC_COST_OPTIMIZER_FE_PROXY_PORT}:${MC_COST_OPTIMIZER_FE_PROXY_PORT}"
       - "${MC_COST_OPTIMIZER_BE_PORT}:${MC_COST_OPTIMIZER_BE_PORT}"
-      - "${MC_COST_OPTIMIZER_ALARM_PORT}:${MC_COST_OPTIMIZER_ALARM_PORT}"
       - "${MC_WORKFLOW_MANAGER_PROXY_PORT}:${MC_WORKFLOW_MANAGER_PROXY_PORT}"
       - "${MC_DATA_MANAGER_PROXY_PORT}:${MC_DATA_MANAGER_PROXY_PORT}"
       - "${MC_APPLICATION_MANAGER_PROXY_PORT}:${MC_APPLICATION_MANAGER_PROXY_PORT}"
@@ -443,7 +442,7 @@ services:
   mc-cost-optimizer-fe:
     restart: unless-stopped
     container_name: mc-cost-optimizer-fe
-    image: cloudbaristaorg/mc-costopti-ui:1.0.0
+    image: cloudbaristaorg/mc-costopti-ui:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -461,7 +460,7 @@ services:
   mc-cost-optimizer-be:
     restart: on-failure
     container_name: mc-cost-optimizer-be
-    image: cloudbaristaorg/mc-costopti-api:1.0.0
+    image: cloudbaristaorg/mc-costopti-api:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -481,6 +480,11 @@ services:
       tumblebug.username: ${MC_COST_OPTIMIZER_TBB_USERNAME:-default}
       tumblebug.password: ${MC_COST_OPTIMIZER_TBB_PW:-default}
       costopti.alarmservice.url: ${MC_COST_OPTIMIZER_ALARM_URL}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
+      COSTBE_AUTH_ENABLED: ${MC_COST_OPTIMIZER_BE_AUTH_ENABLED:-true}
+      COSTBE_AUTH_USERNAME: ${MC_COST_OPTIMIZER_BE_AUTH_USERNAME:-default}
+      COSTBE_AUTH_PASSWORD: ${MC_COST_OPTIMIZER_BE_AUTH_PASSWORD:-default}
+      COSTBE_IAM_CERTS_URL: http://${MC_IAM_MANAGER_DOMAIN}:${MC_IAM_MANAGER_PORT}/api/auth/certs
       costopti.assetcollector.url: ${MC_COST_OPTIMIZER_COST_ASSET_COLLECTOR_URL}
       costopti.costcollector.url: ${MC_COST_OPTIMIZER_COST_COLLECTOR_URL}
       costopti.costprocessor.url: ${MC_COST_OPTIMIZER_COST_PROCESSOR_URL}
@@ -503,7 +507,7 @@ services:
   mc-cost-optimizer-cost-collector:
     restart: on-failure
     container_name: mc-cost-optimizer-cost-collector
-    image: cloudbaristaorg/mc-costopti-costcollector:1.0.0
+    image: cloudbaristaorg/mc-costopti-costcollector:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -524,6 +528,7 @@ services:
       spring.datasource.hikari.batch.username: ${MC_COST_OPTIMIZER_MYSQL_USER}
       spring.datasource.hikari.batch.password: ${MC_COST_OPTIMIZER_MYSQL_PASSWORD}
       ALARM_SERVICE: ${MC_COST_OPTIMIZER_ALARM_URL}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
 
       OPENBAO_ENABLED: ${MC_COST_OPTIMIZER_OPENBAO_ENABLED}
       OPENBAO_ADDRESS: ${MC_COST_OPTIMIZER_OPENBAO_ADDRESS}
@@ -539,7 +544,7 @@ services:
   mc-cost-optimizer-cost-processor:
     restart: on-failure
     container_name: mc-cost-optimizer-cost-processor
-    image: cloudbaristaorg/mc-costopti-costprocessor:1.0.0
+    image: cloudbaristaorg/mc-costopti-costprocessor:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -563,12 +568,13 @@ services:
       abnormalProcessCronSchedule: ${MC_COST_OPTIMIZER_COST_PROCESS_ABNORMAL_CRON_SCHEDULE}
       cost.selector.url: ${MC_COST_OPTIMIZER_COST_SELECTOR_URL}
       opti.alarm.url: ${MC_COST_OPTIMIZER_ALARM_URL}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
       
 
   mc-cost-optimizer-cost-selector:
     restart: on-failure
     container_name: mc-cost-optimizer-cost-selector
-    image: cloudbaristaorg/mc-costopti-costselector:1.0.0
+    image: cloudbaristaorg/mc-costopti-costselector:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -589,6 +595,7 @@ services:
       spring.datasource.hikari.cost.optimize.username: ${MC_COST_OPTIMIZER_MYSQL_USER}
       spring.datasource.hikari.cost.optimize.password: ${MC_COST_OPTIMIZER_MYSQL_PASSWORD}
       opti.alarm.url: ${MC_COST_OPTIMIZER_ALARM_URL}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
       tumblebug.url: ${MC_COST_OPTIMIZER_TBB_URL}
       tumblebug.username: ${MC_COST_OPTIMIZER_TBB_USERNAME}
       tumblebug.password: ${MC_COST_OPTIMIZER_TBB_PW}
@@ -596,7 +603,7 @@ services:
   mc-cost-optimizer-alarm-service:
     restart: on-failure
     container_name: mc-cost-optimizer-alarm-service
-    image: cloudbaristaorg/mc-costopti-alarm:1.0.0
+    image: cloudbaristaorg/mc-costopti-alarm:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -618,11 +625,14 @@ services:
       spring.datasource.hikari.history.jdbc-url: ${MC_COST_OPTIMIZER_COST_DB_URL}
       spring.datasource.hikari.history.username: ${MC_COST_OPTIMIZER_MYSQL_USER}
       spring.datasource.hikari.history.password: ${MC_COST_OPTIMIZER_MYSQL_PASSWORD}
+      ALARM_AUTH_ENABLED: ${MC_COST_OPTIMIZER_ALARM_AUTH_ENABLED:-true}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
+      ALARM_ENCRYPTION_KEY: ${MC_COST_OPTIMIZER_ALARM_ENCRYPTION_KEY:-}
 
   mc-cost-optimizer-asset-collector:
     restart: on-failure
     container_name: mc-cost-optimizer-asset-collector
-    image: cloudbaristaorg/mc-costopti-assetcollector:1.0.0
+    image: cloudbaristaorg/mc-costopti-assetcollector:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -643,13 +653,17 @@ services:
       spring.datasource.hikari.batch.username: ${MC_COST_OPTIMIZER_MYSQL_USER}
       spring.datasource.hikari.batch.password: ${MC_COST_OPTIMIZER_MYSQL_PASSWORD}
       costopti.be.url: ${MC_COST_OPTIMIZER_API_URL}
+      COSTBE_AUTH_USERNAME: ${MC_COST_OPTIMIZER_BE_AUTH_USERNAME:-default}
+      COSTBE_AUTH_PASSWORD: ${MC_COST_OPTIMIZER_BE_AUTH_PASSWORD:-default}
       asset.collect.url: ${MC_COST_OPTIMIZER_ASSET_MONITORING_SERVER}
+      O11Y_AUTH_USERNAME: ${MC_OBSERVABILITY_AUTH_USERNAME:-default}
+      O11Y_AUTH_PASSWORD: ${MC_OBSERVABILITY_AUTH_PASSWORD:-default}
       assetCollectBatchCronSchedule: ${MC_COST_OPTIMIZER_ASSET_COLLECT_BATCH_CRON_SCHEDULE}
 
   mc-cost-optimizer-cost-azure-collector:
     restart: on-failure
     container_name: mc-cost-optimizer-cost-azure-collector
-    image: cloudbaristaorg/mc-costopti-azure-collector:1.0.0
+    image: cloudbaristaorg/mc-costopti-azure-collector:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -685,6 +699,7 @@ services:
       AZURE_RESOURCE_BATCH_CRON_SCHEDULE: ${MC_COST_OPTIMIZER_AZURE_RESOURCE_BATCH_CRON_SCHEDULE:-0 55 9 * * ?}
 
       COSTOPTI_ALARMSERVICE_URL: ${MC_COST_OPTIMIZER_ALARM_URL}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
       COSTOPTI_ASSETCOLLECTOR_URL: ${MC_COST_OPTIMIZER_COST_ASSET_COLLECTOR_URL}
       COSTOPTI_COSTCOLLECTOR_URL: ${MC_COST_OPTIMIZER_COST_COLLECTOR_URL}
       COSTOPTI_COSTPROCESSOR_URL: ${MC_COST_OPTIMIZER_COST_PROCESSOR_URL}
@@ -693,7 +708,7 @@ services:
   mc-cost-optimizer-gcp-collector:
     restart: on-failure
     container_name: mc-cost-optimizer-gcp-collector
-    image: cloudbaristaorg/mc-costopti-gcpcollector:1.0.0
+    image: cloudbaristaorg/mc-costopti-gcpcollector:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -720,6 +735,7 @@ services:
       gcp.private-key-id: ${MC_COST_OPTIMIZER_GCP_PRIVATE_KEY_ID}
       gcpBillingCronSchedule: ${MC_COST_OPTIMIZER_GCP_BATCH_CRON_SCHEDULE}
       costopti.alarmservice.url: ${MC_COST_OPTIMIZER_ALARM_URL}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
       OPENBAO_ENABLED: ${MC_COST_OPTIMIZER_OPENBAO_ENABLED}
       OPENBAO_ADDRESS: ${MC_COST_OPTIMIZER_OPENBAO_ADDRESS}
       OPENBAO_TOKEN: ${MC_COST_OPTIMIZER_OPENBAO_TOKEN}
@@ -732,7 +748,7 @@ services:
   mc-cost-optimizer-cost-ncp-collector:
     restart: on-failure
     container_name: mc-cost-optimizer-cost-ncp-collector
-    image: cloudbaristaorg/mc-costopti-ncp-collector:1.0.0
+    image: cloudbaristaorg/mc-costopti-ncp-collector:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -769,6 +785,7 @@ services:
       NCP_OBJSTG_DEMAND_TYPE_CODES: ${MC_COST_OPTIMIZER_NCP_OBJSTG_DEMAND_TYPE_CODES:-OSSM}
 
       COSTOPTI_ALARMSERVICE_URL: ${MC_COST_OPTIMIZER_ALARM_URL}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
       COSTOPTI_ASSETCOLLECTOR_URL: ${MC_COST_OPTIMIZER_COST_ASSET_COLLECTOR_URL}
       COSTOPTI_COSTCOLLECTOR_URL: ${MC_COST_OPTIMIZER_COST_COLLECTOR_URL}
       COSTOPTI_COSTPROCESSOR_URL: ${MC_COST_OPTIMIZER_COST_PROCESSOR_URL}
@@ -777,7 +794,7 @@ services:
   mc-cost-optimizer-azure-vm-rightsizer:
     restart: on-failure
     container_name: mc-cost-optimizer-azure-vm-rightsizer
-    image: cloudbaristaorg/mc-costopti-azure-vm-rightsizer:1.0.0
+    image: cloudbaristaorg/mc-costopti-azure-vm-rightsizer:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -810,6 +827,7 @@ services:
       AZURE_RIGHTSIZER_BATCH_CRON_SCHEDULE: ${MC_COST_OPTIMIZER_AZURE_VM_RIGHTSIZER_SCHEDULE}
 
       COSTOPTI_ALARMSERVICE_URL: ${MC_COST_OPTIMIZER_ALARM_URL}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
       COSTOPTI_ASSETCOLLECTOR_URL: ${MC_COST_OPTIMIZER_COST_ASSET_COLLECTOR_URL}
       COSTOPTI_COSTCOLLECTOR_URL: ${MC_COST_OPTIMIZER_COST_COLLECTOR_URL}
       COSTOPTI_COSTPROCESSOR_URL: ${MC_COST_OPTIMIZER_COST_PROCESSOR_URL}
@@ -819,7 +837,7 @@ services:
   mc-cost-optimizer-ncp-vm-rightsizer:
     restart: on-failure
     container_name: mc-cost-optimizer-ncp-vm-rightsizer
-    image: cloudbaristaorg/mc-costopti-ncp-vm-rightsizer:1.0.0
+    image: cloudbaristaorg/mc-costopti-ncp-vm-rightsizer:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -850,6 +868,7 @@ services:
       AZURE_RIGHTSIZER_BATCH_CRON_SCHEDULE: ${MC_COST_OPTIMIZER_NCP_VM_RIGHTSIZER_SCHEDULE}
 
       COSTOPTI_ALARMSERVICE_URL: ${MC_COST_OPTIMIZER_ALARM_URL}
+      ALARM_API_KEY: ${MC_COST_OPTIMIZER_ALARM_API_KEY:-mcmp-alarm-internal-key}
       COSTOPTI_ASSETCOLLECTOR_URL: ${MC_COST_OPTIMIZER_COST_ASSET_COLLECTOR_URL}
       COSTOPTI_COSTCOLLECTOR_URL: ${MC_COST_OPTIMIZER_COST_COLLECTOR_URL}
       COSTOPTI_COSTPROCESSOR_URL: ${MC_COST_OPTIMIZER_COST_PROCESSOR_URL}
@@ -861,7 +880,7 @@ services:
   mc-cost-optimizer-ml-scorer:
     restart: on-failure
     container_name: mc-cost-optimizer-ml-scorer
-    image: cloudbaristaorg/mc-costopti-ml-scorer:1.0.0
+    image: cloudbaristaorg/mc-costopti-ml-scorer:1.0.1
     pull_policy: always
     networks:
       - mc-cost-optimizer-network
@@ -1187,7 +1206,7 @@ services:
             exec docker-entrypoint.sh postgres"
 
   mc-web-console-api:
-    image: cloudbaristaorg/mc-web-console-api:1.0.0
+    image: cloudbaristaorg/mc-web-console-api:1.0.1
     pull_policy: always
     container_name: mc-web-console-api
     platform: linux/amd64
@@ -1233,7 +1252,7 @@ services:
       <<: *default-health-check
 
   mc-web-console-front:
-    image: cloudbaristaorg/mc-web-console-front:1.0.0
+    image: cloudbaristaorg/mc-web-console-front:1.0.1
     pull_policy: always
     container_name: mc-web-console-front
     platform: linux/amd64
@@ -1256,7 +1275,7 @@ services:
       <<: *default-health-check
 ##### MC-OBSERVABILITY #########################################################################################################################
   mc-observability-manager:
-    image: cloudbaristaorg/mc-observability:1.0.0
+    image: cloudbaristaorg/mc-observability:1.0.1
     container_name: mc-observability-manager
     restart: unless-stopped
     networks:
@@ -1268,7 +1287,13 @@ services:
     ports:
       - target: 18080
         published: ${MC_OBSERVABILITY_MANAGER_PORT}
+        host_ip: 127.0.0.1
         protocol: tcp
+    environment:
+      - O11Y_AUTH_ENABLED=${MC_OBSERVABILITY_AUTH_ENABLED:-true}
+      - O11Y_AUTH_USERNAME=${MC_OBSERVABILITY_AUTH_USERNAME:-default}
+      - O11Y_AUTH_PASSWORD=${MC_OBSERVABILITY_AUTH_PASSWORD:-default}
+      - O11Y_IAM_CERTS_URL=http://${MC_IAM_MANAGER_DOMAIN}:${MC_IAM_MANAGER_PORT}/api/auth/certs
     depends_on:
       mc-observability-grafana:
         condition: service_healthy
@@ -1300,7 +1325,7 @@ services:
       start_period: 5m
 
   mc-observability-front:
-    image: cloudbaristaorg/mc-observability-front:1.0.0
+    image: cloudbaristaorg/mc-observability-front:1.0.1
     container_name: mc-observability-front
     restart: unless-stopped
     networks:
@@ -1312,7 +1337,7 @@ services:
         condition: service_started
 
   mc-observability-infra:
-    image: cloudbaristaorg/mc-observability-infra:1.0.0
+    image: cloudbaristaorg/mc-observability-infra:1.0.1
     container_name: mc-observability-infra
     restart: unless-stopped
     networks:
@@ -1437,7 +1462,7 @@ services:
     init: true
 
   mc-observability-influx:
-    image: cloudbaristaorg/mc-observability-influx:1.0.0
+    image: cloudbaristaorg/mc-observability-influx:1.0.1
     container_name: mc-observability-influx
     restart: unless-stopped
     networks:
@@ -1479,7 +1504,7 @@ services:
       - mc-observability-network
 
   mc-observability-influx-2:
-    image: cloudbaristaorg/mc-observability-influx:1.0.0
+    image: cloudbaristaorg/mc-observability-influx:1.0.1
     container_name: mc-observability-influx-2
     restart: unless-stopped
     networks:
@@ -1655,7 +1680,7 @@ services:
     init: true
 
   mc-observability-grafana:
-    image: cloudbaristaorg/mc-observability-grafana:1.0.0
+    image: cloudbaristaorg/mc-observability-grafana:1.0.1
     container_name: mc-observability-grafana
     restart: unless-stopped
     networks:
@@ -1690,7 +1715,7 @@ services:
         fi
 
   mc-observability-insight:
-    image: cloudbaristaorg/mc-observability-insight:1.0.0
+    image: cloudbaristaorg/mc-observability-insight:1.0.1
     container_name: mc-observability-insight
     restart: always
     networks:
@@ -1705,6 +1730,8 @@ services:
       - LLM_CREDENTIAL_KEY=${MC_OBSERVABILITY_LLM_CREDENTIAL_KEY:-}
       - RCA_ANALYSIS_TIMEOUT_SECONDS=${MC_OBSERVABILITY_RCA_ANALYSIS_TIMEOUT_SECONDS:-}
       - RCA_LLM_REQUEST_TIMEOUT_SECONDS=${MC_OBSERVABILITY_RCA_LLM_REQUEST_TIMEOUT_SECONDS:-}
+      - O11Y_AUTH_USERNAME=${MC_OBSERVABILITY_AUTH_USERNAME:-default}
+      - O11Y_AUTH_PASSWORD=${MC_OBSERVABILITY_AUTH_PASSWORD:-default}
     volumes:
       - shared_logs:/mc-insight/log:rw
       - insight_secrets:/mc-insight/secrets:rw
@@ -1721,7 +1748,7 @@ services:
       start_period: 10s
 
   mc-observability-insight-scheduler:
-    image: cloudbaristaorg/mc-observability-insight-scheduler:1.0.0
+    image: cloudbaristaorg/mc-observability-insight-scheduler:1.0.1
     container_name: mc-observability-insight-scheduler
     restart: always
     ports:
@@ -1736,6 +1763,8 @@ services:
     environment:
       - TZ=Asia/Seoul
       - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=mysql+mysqldb://mc-agent:mc-agent@mc-observability-maria:3306/mc_airflow
+      - O11Y_AUTH_USERNAME=${MC_OBSERVABILITY_AUTH_USERNAME:-default}
+      - O11Y_AUTH_PASSWORD=${MC_OBSERVABILITY_AUTH_PASSWORD:-default}
     networks:
       - mc-observability-network
     volumes:
@@ -1809,7 +1838,7 @@ services:
       - mc-observability-network
 
   mc-observability-mcp-maria:
-    image: cloudbaristaorg/mc-observability-mcp-mariadb:1.0.0
+    image: cloudbaristaorg/mc-observability-mcp-mariadb:1.0.1
     container_name: mc-observability-mcp-maria
     restart: always
     networks:
@@ -1833,7 +1862,7 @@ services:
       - OPENAI_API_KEY=${MC_OBSERVABILITY_OPENAI_API_KEY:-}
 
   mc-observability-mcp-influx:
-    image: cloudbaristaorg/mc-observability-mcp-influxdb:1.0.0
+    image: cloudbaristaorg/mc-observability-mcp-influxdb:1.0.1
     container_name: mc-observability-mcp-influx
     restart: always
     ports:

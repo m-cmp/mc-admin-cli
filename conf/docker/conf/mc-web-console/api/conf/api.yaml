@@ -25,15 +25,16 @@ services:
       password: default
 
   mc-web-console:
-    version: 1.0.0
+    version: 1.0.1
     baseurl: http://mc-web-console-api:3000
     auth:
       type: bearer
 
   mc-observability:
-    version: 1.0.0
+    version: 1.0.1
     baseurl: http://mc-observability-manager:18080
     auth:
+      type: bearer
 
   mc-application-manager:
     version: 1.0.0
@@ -46,12 +47,13 @@ services:
     auth:
 
   mc-cost-optimizer:
-    version: 1.0.0
+    version: 1.0.1
     baseurl: http://mc-cost-optimizer-be:9090
     auth:
+      type: bearer
 
   mc-cost-optimizer-fe:
-    version: 1.0.0
+    version: 1.0.1
     baseurl: http://mc-cost-optimizer-fe:7780
     auth:
 
@@ -76,7 +78,7 @@ services:
     auth:
 
   mc-observability-fe:
-    version: 1.0.0
+    version: 1.0.1
     baseurl: http://mc-observability-front:18081
     auth:
 
